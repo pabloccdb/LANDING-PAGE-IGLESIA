@@ -1,0 +1,25 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Navegacion from '../components/Navegacion.astro';
+import Hero from '../components/Hero.astro';
+import Horarios from '../components/Horarios.astro';
+import Nosotros from '../components/Nosotros.astro';
+import Redes from '../components/Redes.astro';
+import Ubicacion from '../components/Ubicacion.astro';
+import PieDePagina from '../components/PieDePagina.astro';
+import { sitio } from '../data/sitio';
+---
+
+<Layout titulo={`${sitio.nombre} — ${sitio.ciudad}`}>
+  <Navegacion />
+
+  <main id="contenido">
+    <Hero />
+    <Horarios />
+    <Nosotros />
+    <Redes />
+    <Ubicacion />
+  </main>
+
+  <PieDePagina />
+</Layout>

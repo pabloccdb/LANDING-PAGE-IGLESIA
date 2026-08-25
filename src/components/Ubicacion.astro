@@ -1,0 +1,88 @@
+---
+import { sitio, direccionCompleta } from '../data/sitio';
+import Icono from './Icono.astro';
+
+const consultaMapa = encodeURIComponent(direccionCompleta);
+---
+
+<section id="ubicacion" class="scroll-mt-20 bg-white py-24 lg:py-32">
+  <div class="contenedor">
+    <div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+      <div>
+        <p class="rotulo revelar text-navy-600">Ubicación</p>
+        <h2
+          class="revelar-titular mt-4 text-5xl text-navy-950 sm:text-6xl lg:text-7xl"
+        >
+          Te esperamos aquí
+        </h2>
+
+        <address class="revelar mt-8 not-italic">
+          <p class="text-lg leading-relaxed text-tinta">
+            {sitio.direccion.calle}<br />
+            {sitio.direccion.colonia}<br />
+            {sitio.direccion.ciudad}, {sitio.direccion.estado}
+          </p>
+        </address>
+
+        <!-- El botón importa más que el mapa embebido: en celular abre
+             directo la app con la navegación lista. -->
+        <a
+          href={sitio.direccion.mapa}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="revelar group relative mt-8 inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-navy-950 px-8 font-semibold text-white transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.03]"
+        >
+          <Icono nombre="mapa" class="size-5" />
+          Cómo llegar
+        </a>
+
+        <!-- Sin teléfono, las redes son la única vía de contacto: van
+             grandes y con etiqueta, no como iconitos decorativos. -->
+        <div class="revelar mt-12 border-t border-navy-950/8 pt-8">
+          <h3 class="font-display text-2xl text-navy-950">
+            ¿Tienes preguntas?
+          </h3>
+          <p class="mt-2 text-tinta-suave">
+            Escríbenos por mensaje directo, con gusto te respondemos.
+          </p>
+
+          <ul class="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            {
+              sitio.redes.map((red) => (
+                <li>
+                  <a
+                    href={red.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex min-h-12 w-full items-center gap-3 rounded-xl bg-hueso px-5 font-medium text-navy-950 ring-1 ring-navy-950/8 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-navy-100 hover:ring-navy-600/25 sm:w-auto"
+                  >
+                    <Icono nombre={red.id} class="size-5 shrink-0" />
+                    Escríbenos por {red.nombre}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+
+      <div class="revelar">
+        <!-- Marco en degradado alrededor del mapa: un padding de 1px con
+             fondo degradado hace de borde luminoso, imposible con `border`. -->
+        <div
+          class="rounded-[1.4rem] bg-linear-to-br from-navy-600/40 via-navy-500/15 to-oro-400/25 p-px shadow-[0_24px_60px_-30px_rgb(16_35_63/0.5)]"
+        >
+          <iframe
+            title={`Mapa de ${sitio.nombre}`}
+            src={`https://www.google.com/maps?q=${consultaMapa}&output=embed&hl=es`}
+            width="600"
+            height="480"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            class="block aspect-4/3 w-full rounded-[1.35rem] border-0 bg-navy-100"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

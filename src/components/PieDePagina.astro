@@ -1,0 +1,61 @@
+---
+import { sitio } from '../data/sitio';
+import Icono from './Icono.astro';
+import FondoAurora from './FondoAurora.astro';
+
+const anio = new Date().getFullYear();
+---
+
+<footer class="relative overflow-hidden bg-navy-950 py-20">
+  <FondoAurora intensidad="sutil" />
+
+  <div class="contenedor relative">
+    <div
+      class="flex flex-col items-center gap-10 text-center md:flex-row md:justify-between md:text-left"
+    >
+      <div>
+        <img
+          src="/logo/ibba-blanco-400.png"
+          alt={sitio.nombre}
+          width="400"
+          height="180"
+          loading="lazy"
+          decoding="async"
+          class="mx-auto h-10 w-auto md:mx-0"
+        />
+        <p class="mt-4 font-display text-lg text-white/90">
+          {sitio.lema}
+        </p>
+        <p class="mt-2 text-sm text-white/65">
+          {sitio.direccion.calle} · {sitio.direccion.colonia} · {
+            sitio.direccion.ciudad
+          }, {sitio.direccion.estado}
+        </p>
+      </div>
+
+      <ul class="flex items-center gap-3">
+        {
+          sitio.redes.map((red) => (
+            <li>
+              <a
+                href={red.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${sitio.nombreCorto} en ${red.nombre}`}
+                class="cristal flex size-12 items-center justify-center rounded-full text-white transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:bg-white/20"
+              >
+                <Icono nombre={red.id} class="size-5" />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div
+      class="mt-12 border-t border-white/10 pt-8 text-center text-sm text-white/60"
+    >
+      <p>&copy; {anio} {sitio.nombre}. {sitio.ciudad}.</p>
+    </div>
+  </div>
+</footer>

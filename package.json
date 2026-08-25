@@ -1,0 +1,32 @@
+{
+  "name": "ibba-nogales",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Landing page — Iglesia Bautista Buenos Aires, Nogales, Sonora",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "logo": "node scripts/procesar-logo.mjs",
+    "redes": "node scripts/actualizar-redes.mjs",
+    "revisar": "node scripts/revisar.mjs"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.1.11",
+    "astro": "^5.12.0",
+    "tailwindcss": "^4.1.11"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "puppeteer-core": "^25.4.0",
+    "sharp": "^0.34.2",
+    "typescript": "^5.8.3",
+    "vite": "^6.4.3"
+  },
+  "//overrides": "Astro 5 trae su propia copia de Vite 6. Sin esto, npm instala una segunda copia más nueva para @tailwindcss/vite y los tipos de ambas dejan de ser compatibles.",
+  "overrides": {
+    "vite": "^6.4.3"
+  }
+}

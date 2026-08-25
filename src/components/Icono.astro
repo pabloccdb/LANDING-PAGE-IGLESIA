@@ -1,0 +1,81 @@
+---
+/**
+ * Iconos SVG en línea. Se evitan librerías externas y emojis: un solo set,
+ * mismo grosor de trazo, y sin peticiones de red adicionales.
+ * Los de marca (Instagram/Facebook/TikTok) son de relleno; los de interfaz
+ * son de trazo a 1.75.
+ */
+interface Props {
+  nombre:
+    | 'instagram'
+    | 'facebook'
+    | 'tiktok'
+    | 'reloj'
+    | 'mapa'
+    | 'flecha'
+    | 'menu'
+    | 'cerrar'
+    | 'externo';
+  class?: string;
+}
+
+const { nombre, class: clase = 'size-6' } = Astro.props;
+
+const relleno = ['instagram', 'facebook', 'tiktok'].includes(nombre);
+---
+
+<svg
+  class={clase}
+  viewBox="0 0 24 24"
+  fill={relleno ? 'currentColor' : 'none'}
+  stroke={relleno ? 'none' : 'currentColor'}
+  stroke-width={relleno ? undefined : 1.75}
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+>
+  {
+    nombre === 'instagram' && (
+      <path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41-.56-.22-.96-.48-1.38-.9-.42-.42-.68-.82-.9-1.38-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zm0 3.18A6.66 6.66 0 1 0 18.66 12 6.66 6.66 0 0 0 12 5.34zm0 10.98A4.32 4.32 0 1 1 16.32 12 4.32 4.32 0 0 1 12 16.32zm8.48-11.24a1.56 1.56 0 1 1-1.56-1.56 1.56 1.56 0 0 1 1.56 1.56z" />
+    )
+  }
+  {
+    nombre === 'facebook' && (
+      <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.49-3.91 3.77-3.91 1.09 0 2.24.2 2.24.2v2.470h-1.26c-1.24 0-1.63.78-1.63 1.57v1.88h2.78l-.45 2.91h-2.33V22c4.78-.76 8.44-4.92 8.44-9.94z" />
+    )
+  }
+  {
+    nombre === 'tiktok' && (
+      <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5 2.59 2.59 0 0 1 0-5.18c.27 0 .52.04.76.12v-3.2a5.9 5.9 0 0 0-.76-.05 5.72 5.72 0 1 0 5.72 5.72V9.01a7.35 7.35 0 0 0 4.29 1.37V7.3a4.29 4.29 0 0 1-3.27-1.48z" />
+    )
+  }
+  {
+    nombre === 'reloj' && (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3.2 1.9" />
+      </>
+    )
+  }
+  {
+    nombre === 'mapa' && (
+      <>
+        <path d="M12 21s7-5.6 7-10.5A7 7 0 0 0 5 10.5C5 15.4 12 21 12 21z" />
+        <circle cx="12" cy="10.5" r="2.6" />
+      </>
+    )
+  }
+  {nombre === 'flecha' && <path d="M12 5v14m0 0-6-6m6 6 6-6" />}
+  {nombre === 'menu' && <path d="M4 7h16M4 12h16M4 17h16" />}
+  {nombre === 'cerrar' && <path d="m6 6 12 12M18 6 6 18" />}
+  {
+    nombre === 'externo' && (
+      <>
+        <path d="M14 4h6v6" />
+        <path d="M20 4 11 13" />
+        <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+      </>
+    )
+  }
+</svg>

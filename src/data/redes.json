@@ -1,0 +1,30 @@
+{
+  "actualizado": null,
+  "origen": "manual",
+  "publicaciones": [
+    {
+      "red": "instagram",
+      "url": "https://www.instagram.com/ibba.nogales/",
+      "miniatura": null,
+      "texto": null,
+      "fecha": null,
+      "tipo": "imagen"
+    },
+    {
+      "red": "facebook",
+      "url": "https://www.facebook.com/IBBA.Nogales",
+      "miniatura": null,
+      "texto": null,
+      "fecha": null,
+      "tipo": "imagen"
+    },
+    {
+      "red": "tiktok",
+      "url": "https://www.tiktok.com/@ibbanogales",
+      "miniatura": null,
+      "texto": null,
+      "fecha": null,
+      "tipo": "video"
+    }
+  ]
+}

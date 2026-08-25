@@ -1,0 +1,142 @@
+---
+import '../styles/global.css';
+import { sitio, direccionCompleta } from '../data/sitio';
+import { horariosSchema } from '../data/servicios';
+
+interface Props {
+  titulo: string;
+  descripcion?: string;
+}
+
+const { titulo, descripcion = sitio.descripcion } = Astro.props;
+const canonica = new URL(Astro.url.pathname, Astro.site);
+const ogImagen = new URL('/logo/og-image.jpg', Astro.site);
+
+// JSON-LD: hace que Google pueda mostrar los horarios y la ubicación
+// directamente en los resultados de búsqueda local.
+const datosEstructurados = {
+  '@context': 'https://schema.org',
+  '@type': 'Church',
+  name: sitio.nombre,
+  alternateName: sitio.nombreCorto,
+  slogan: sitio.lema,
+  description: sitio.descripcion,
+  url: canonica.href,
+  image: ogImagen.href,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: sitio.direccion.calle,
+    addressLocality: sitio.direccion.ciudad,
+    addressRegion: sitio.direccion.estado,
+    addressCountry: 'MX',
+  },
+  hasMap: sitio.direccion.mapa,
+  sameAs: sitio.redes.map((r) => r.url),
+  openingHoursSpecification: horariosSchema(),
+};
+---
+
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title>
+    <meta name="description" content={descripcion} />
+    <link rel="canonical" href={canonica.href} />
+
+    <link rel="icon" href="/logo/favicon-180.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/logo/favicon-180.png" />
+    <meta name="theme-color" content="#12305C" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={sitio.nombre} />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:url" content={canonica.href} />
+    <meta property="og:image" content={ogImagen.href} />
+    <meta property="og:locale" content="es_MX" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <meta name="geo.region" content="MX-SON" />
+    <meta name="geo.placename" content={direccionCompleta} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Calistoga&family=Inter:wght@400;500;600;700&display=swap"
+    />
+
+    <script
+      is:inline
+      type="application/ld+json"
+      set:html={JSON.stringify(datosEstructurados)}
+    />
+
+    <!-- Marca la clase `js` antes de pintar, para que el revelado por scroll
+         no provoque un parpadeo de contenido visible→oculto. -->
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+
+  <body class="antialiased">
+    <a
+      href="#contenido"
+      class="sr-only rounded-md bg-navy-900 px-4 py-2 text-white focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-100"
+    >
+      Saltar al contenido
+    </a>
+
+    <slot />
+
+    <script>
+      // Revelado al entrar en pantalla. Desplazamiento pequeño (12px): debe
+      // leerse como una aparición, no como un deslizamiento.
+      const prefiereMenosMovimiento = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+
+      const elementos = document.querySelectorAll<HTMLElement>(
+        '.revelar, .revelar-titular'
+      );
+
+      if (prefiereMenosMovimiento || !('IntersectionObserver' in window)) {
+        elementos.forEach((el) => el.classList.add('visible'));
+      } else {
+        const observador = new IntersectionObserver(
+          (entradas) => {
+            entradas.forEach((entrada) => {
+              if (!entrada.isIntersecting) return;
+              entrada.target.classList.add('visible');
+              observador.unobserve(entrada.target);
+            });
+          },
+          { rootMargin: '0px 0px -10% 0px' }
+        );
+
+        elementos.forEach((el) => observador.observe(el));
+
+        // Escalonado por grupo de hermanos: las tarjetas de una misma
+        // rejilla entran en cascada, pero cada sección arranca en cero.
+        // Con un índice global, las secciones de abajo heredarían el
+        // retraso acumulado de las de arriba.
+        const porPadre = new Map<Element, HTMLElement[]>();
+        elementos.forEach((el) => {
+          const padre = el.parentElement;
+          if (!padre) return;
+          const grupo = porPadre.get(padre) ?? [];
+          grupo.push(el);
+          porPadre.set(padre, grupo);
+        });
+
+        porPadre.forEach((grupo) => {
+          grupo.forEach((el, i) => {
+            el.style.transitionDelay = `${Math.min(i, 5) * 80}ms`;
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

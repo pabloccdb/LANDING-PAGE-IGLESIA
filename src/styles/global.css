@@ -1,0 +1,326 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------
+   Tokens de marca — Iglesia Bautista Buenos Aires
+   Azul marino + blanco, con dorado como acento.
+   ------------------------------------------------------------------ */
+@theme {
+  --color-navy-950: #0b1f3d;
+  --color-navy-900: #12305c;
+  --color-navy-800: #1a3f73;
+  --color-navy-700: #23538f;
+  --color-navy-600: #2e67ac;
+  --color-navy-500: #4287cf;
+  --color-navy-100: #e7eef9;
+
+  --color-hueso: #f7f9fc;
+  --color-oro-500: #c9a227;
+  --color-oro-400: #e0be4f;
+  --color-oro-300: #f0d98a;
+
+  --color-tinta: #10233f;
+  --color-tinta-suave: #4a5a73;
+
+  --font-display: 'Calistoga', ui-serif, Georgia, serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* Curva de salida usada en todo el sitio: arranca rápido y frena suave.
+     Es lo que hace que el movimiento se sienta caro y no mecánico. */
+  --ease-suave: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ------------------------------------------------------------------
+   Base
+   ------------------------------------------------------------------ */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-hueso);
+    color: var(--color-tinta);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+
+  /* Tailwind v4 dejó de poner cursor de mano en los botones; se restituye
+     porque en la web es la señal de "esto se puede tocar". */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-oro-400);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background-color: var(--color-navy-700);
+    color: #fff;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Utilidades de composición
+   ------------------------------------------------------------------ */
+@utility contenedor {
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+
+  @media (width >= 1024px) {
+    padding-inline: 2.5rem;
+  }
+}
+
+@utility rotulo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* Texto con degradado. El color base se mantiene por si el navegador no
+   soporta el recorte: nunca debe quedar texto invisible. */
+@utility texto-degradado {
+  background-image: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #ffffff 45%,
+    color-mix(in oklab, var(--color-navy-100) 80%, #ffffff) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    color: transparent;
+  }
+}
+
+/* Superficie de cristal sobre fondo oscuro. */
+@utility cristal {
+  background-color: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Tarjeta clara con elevación suave y realce al pasar el puntero. */
+@utility tarjeta {
+  background-color: #fff;
+  border-radius: 1.25rem;
+  box-shadow:
+    0 1px 2px rgb(16 35 63 / 0.04),
+    0 8px 24px -12px rgb(16 35 63 / 0.14);
+  transition:
+    transform 350ms var(--ease-suave),
+    box-shadow 350ms var(--ease-suave);
+}
+
+@utility tarjeta-elevable {
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 1px 2px rgb(16 35 63 / 0.05),
+      0 24px 48px -20px rgb(16 35 63 / 0.28);
+  }
+}
+
+/* Grano fino sobre los fondos oscuros: quita el aspecto de degradado
+   digital "plano" y disimula el bandeado de color. */
+@utility grano {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.32;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='r'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23r)' opacity='0.5'/%3E%3C/svg%3E");
+  }
+}
+
+/* ------------------------------------------------------------------
+   Aurora: manchas de color que se desplazan muy despacio detrás del
+   contenido. Se anima solo `transform`, que va en la GPU; animar
+   `background-position` o el tamaño provocaría repintados constantes.
+   ------------------------------------------------------------------ */
+@utility mancha {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  will-change: transform;
+}
+
+@keyframes deriva-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(6%, -8%, 0) scale(1.12);
+  }
+}
+
+@keyframes deriva-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.08);
+  }
+  50% {
+    transform: translate3d(-8%, 6%, 0) scale(0.94);
+  }
+}
+
+@keyframes deriva-c {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.95);
+  }
+  50% {
+    transform: translate3d(4%, 7%, 0) scale(1.15);
+  }
+}
+
+.deriva-a {
+  animation: deriva-a 18s var(--ease-suave) infinite;
+}
+.deriva-b {
+  animation: deriva-b 22s var(--ease-suave) infinite;
+}
+.deriva-c {
+  animation: deriva-c 26s var(--ease-suave) infinite;
+}
+
+/* Brillo que recorre el borde de la píldora del próximo servicio. */
+@keyframes latido {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
+.latido {
+  animation: latido 2.4s ease-in-out infinite;
+}
+
+@keyframes flotar {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.flotar {
+  animation: flotar 6s ease-in-out infinite;
+}
+
+@keyframes bajar {
+  0% {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+
+.bajar {
+  animation: bajar 2s ease-in-out infinite;
+}
+
+/* ------------------------------------------------------------------
+   Revelado al entrar en pantalla
+   Los elementos nacen visibles y solo se ocultan si hay JS, para que sin
+   JavaScript el contenido siga estando ahí para el usuario y para Google.
+   ------------------------------------------------------------------ */
+.js .revelar {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 650ms var(--ease-suave),
+    transform 650ms var(--ease-suave);
+}
+
+.js .revelar.visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Variante para los titulares: además de aparecer, se destensan un poco. */
+.js .revelar-titular {
+  opacity: 0;
+  transform: translateY(24px) scale(0.985);
+  transition:
+    opacity 800ms var(--ease-suave),
+    transform 800ms var(--ease-suave);
+}
+
+.js .revelar-titular.visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ------------------------------------------------------------------
+   Movimiento reducido: se apaga todo lo decorativo, pero nada de
+   contenido queda oculto.
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .js .revelar,
+  .js .revelar-titular {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .deriva-a,
+  .deriva-b,
+  .deriva-c,
+  .latido,
+  .flotar,
+  .bajar {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

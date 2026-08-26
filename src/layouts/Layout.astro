@@ -220,7 +220,24 @@ const datosEstructurados = {
             Math.max((window.scrollY - inicio) / recorrido, 0),
             1
           );
+
+          // El ángulo no avanza en línea recta. Con avance lineal, la hoja
+          // llega a 86 grados en la primera mitad del recorrido y el resto
+          // del volteo transcurre de canto, sin nada que ver: en pantalla
+          // de teléfono la hoja quedaba en doce píxeles de ancho. Elevando
+          // el avance, los ángulos legibles duran más y el cierre se acelera
+          // al final, como cuando la hoja se vence por su propio peso.
+          const angulo = 172 * Math.pow(p, 1.7);
+
+          // Ancho aparente de la hoja. La sombra que proyecta sobre la
+          // página de abajo tiene que encogerse con ella: si no, se queda
+          // como una mancha a todo lo ancho mientras la hoja ya está de
+          // canto. Pasada la vertical no proyecta nada hacia este lado.
+          const proyeccion = Math.max(0, Math.cos((angulo * Math.PI) / 180));
+
           hoja.style.setProperty('--p', p.toFixed(4));
+          hoja.style.setProperty('--ang', angulo.toFixed(2) + 'deg');
+          hoja.style.setProperty('--proy', proyeccion.toFixed(4));
         });
       }
 

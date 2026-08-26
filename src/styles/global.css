@@ -516,11 +516,12 @@
      vertical se ve el reverso —oscurecido casi a negro— igual que el dorso
      sin imprimir de una hoja real. Ocultarlo hacía que desapareciera de
      golpe a los 90 grados. */
-  transform: rotateY(calc(var(--p, 0) * -172deg));
+  transform: rotateY(calc(var(--ang, 0deg) * -1));
   /* La esquina exterior redondeada es lo que quita el aspecto de bloque:
      el papel tiene canto, no arista. */
   border-start-end-radius: calc(var(--p, 0) * 1.6rem);
   border-end-end-radius: calc(var(--p, 0) * 2.4rem);
+  transform-style: preserve-3d;
   overflow: hidden;
 }
 

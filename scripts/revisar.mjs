@@ -87,6 +87,14 @@ async function main() {
       ...informe.saltosEncabezado.map((s) => `Salto de encabezado: ${s}`),
     ];
 
+    if (informe.decorativos.length > 0) {
+      console.log(
+        `  · decorativo (aria-hidden), no se mide como texto: ${informe.decorativos
+          .map((t) => `"${t}"`)
+          .join(', ')}`
+      );
+    }
+
     if (informe.contrasteManual.length > 0) {
       console.log(
         `  · texto en degradado, contraste a revisar a ojo: ${informe.contrasteManual
@@ -222,9 +230,24 @@ function auditar() {
 
   const contrasteBajo = [];
   const contrasteManual = [];
+  const decorativos = [];
   const SELECTOR_TEXTO = 'p, h1, h2, h3, h4, li, a, span, strong, address';
   document.querySelectorAll(SELECTOR_TEXTO).forEach((el) => {
     if (!visible(el)) return;
+
+    // Lo marcado `aria-hidden` no es texto para leer: es materia decorativa
+    // —un grabado en seco, una marca de agua— y su información tiene que
+    // estar en otro sitio de forma accesible. Medirlo como texto daba falsos
+    // positivos. Se reporta aparte para no ignorarlo en silencio: si algo
+    // aparece aquí que sí debía leerse, es que está mal marcado.
+    if (el.closest('[aria-hidden="true"]')) {
+      const propioD = Array.from(el.childNodes)
+        .filter((n) => n.nodeType === 3)
+        .map((n) => n.textContent.trim())
+        .join('');
+      if (propioD.length >= 2) decorativos.push(propioD.slice(0, 45));
+      return;
+    }
 
     // El texto con degradado recortado tiene `color: transparent`; medirlo
     // daría siempre 1:1. No se puede calcular automáticamente porque el
@@ -302,6 +325,7 @@ function auditar() {
     tactilesPequenos,
     contrasteBajo,
     contrasteManual,
+    decorativos,
     imagenesSinAlt,
     imagenesSinMedidas,
     saltosEncabezado,

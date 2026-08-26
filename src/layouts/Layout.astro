@@ -168,8 +168,15 @@ const datosEstructurados = {
         const total = raiz.scrollHeight - alto;
         const leido = total > 0 ? Math.min(Math.max(y / total, 0), 1) : 0;
 
+        // La contratapa se cierra en el último tramo del documento.
+        const cierre =
+          total > 0
+            ? Math.min(Math.max((y - (total - alto * 0.7)) / (alto * 0.7), 0), 1)
+            : 0;
+
         raiz.style.setProperty('--tapa', tapa.toFixed(4));
         raiz.style.setProperty('--leido', leido.toFixed(4));
+        raiz.style.setProperty('--cierre', cierre.toFixed(4));
 
         acostarPaginas();
       }

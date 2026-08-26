@@ -21,7 +21,7 @@ import Icono from './Icono.astro';
      reduce a una pantalla. -->
 <section id="inicio" class="relative bg-tapa">
   <div
-    class="sticky top-0 flex h-dvh flex-col justify-end overflow-hidden bg-tapa"
+    class="sticky top-0 flex h-dvh flex-col overflow-hidden bg-tapa"
   >
   <Foto
     momento={portada}
@@ -42,7 +42,11 @@ import Icono from './Icono.astro';
   >
   </div>
 
-  <header class="absolute inset-x-0 top-0">
+  <!-- La cabecera va en el flujo, no en `absolute`. Estando absoluta, al
+       crecer el titular en pantallas medianas se le metía debajo y el
+       logotipo se encimaba con la primera línea. Así el titular nunca puede
+       subir más allá de aquí. -->
+  <header class="relative shrink-0">
     <div class="contenedor flex items-center justify-between py-7 lg:py-9">
       <Logotipo
         titulo={sitio.nombre}
@@ -52,7 +56,7 @@ import Icono from './Icono.astro';
     </div>
   </header>
 
-  <div class="portada-texto contenedor relative pt-32 pb-20 sm:pt-36 lg:pb-28">
+  <div class="portada-texto contenedor relative mt-auto pb-20 lg:pb-28">
     <div class="columna">
       <h1 class="text-hoja [font-size:clamp(2.75rem,7.5vw,5.5rem)]">
         <span class="versiculo versiculo-claro">1</span> Amamos a Dios,

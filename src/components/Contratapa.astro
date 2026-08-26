@@ -1,0 +1,38 @@
+---
+/**
+ * La contratapa.
+ *
+ * Al llegar al final, el libro se cierra: la tapa trasera entra desde el lomo
+ * y se posa sobre el contenido, con su doble filete dorado y el logotipo
+ * grabado. Es el gesto espejo de la portada, y es lo que convierte el
+ * recorrido en un libro completo y no en una página larga.
+ *
+ * Va grabada en seco, casi sin contraste, como la tapa trasera de un libro
+ * de verdad: ahí no se repite la portada, solo queda la marca. Por eso el
+ * logotipo y el lema van muy tenues y `aria-hidden`: el pie de página, que
+ * queda debajo, ya lleva esa información de forma accesible.
+ */
+import { sitio } from '../data/sitio';
+import Logotipo from './Logotipo.astro';
+---
+
+<div class="contratapa-zona" aria-hidden="true">
+  <div class="contratapa-fija">
+    <div class="contratapa-hoja grano">
+      <!-- Doble filete dorado, como el grabado de la tapa -->
+      <div class="contratapa-marco"></div>
+
+      <!-- Marcapáginas asomando por el canto superior -->
+      <div class="liston contratapa-liston"></div>
+
+      <div class="contratapa-centro">
+        <Logotipo titulo="" class="contratapa-logo h-12 w-auto sm:h-16" />
+
+        <p class="contratapa-lema">{sitio.lema}</p>
+      </div>
+
+      <!-- Canto dorado del lomo izquierdo -->
+      <div class="canto contratapa-canto"></div>
+    </div>
+  </div>
+</div>

@@ -496,6 +496,10 @@
   position: sticky;
   top: 0;
   z-index: 2;
+  /* Una vez cerrada la hoja, este contenedor sigue clavado y transparente
+     sobre la sección: sin esto se traga los clics de toda la franja
+     superior. No hay nada que pulsar dentro, así que deja pasar todo. */
+  pointer-events: none;
   /* La perspectiva corta hacía que la hoja se agrandara enormemente al
      venir hacia el ojo y acabara tapando toda la pantalla. Larga, conserva
      el volumen sin deformarse. */
@@ -603,15 +607,15 @@
   margin-top: -78vh;
   border-start-start-radius: 1.75rem;
   border-start-end-radius: 1.75rem;
-  box-shadow:
-    0 -2px 0 rgb(251 250 247 / 0.5),
-    0 -18px 40px -8px rgb(11 24 42 / 0.55);
+  /* Solo el canto claro del papel. La sombra difusa que había aquí era
+     permanente —no estaba ligada al volteo— y se quedaba como una franja
+     gris encima de cada sección mucho después de que la hoja se cerrara.
+     La sombra del volteo la pone la hoja que gira, y se apaga con ella. */
+  box-shadow: 0 -2px 0 rgb(251 250 247 / 0.5);
 }
 
 .hoja-encima.hoja-oscura {
-  box-shadow:
-    0 -2px 0 color-mix(in oklab, var(--color-canto) 65%, transparent),
-    0 -18px 40px -8px rgb(11 24 42 / 0.6);
+  box-shadow: 0 -2px 0 color-mix(in oklab, var(--color-canto) 65%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

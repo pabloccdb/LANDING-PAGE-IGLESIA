@@ -170,6 +170,8 @@ const datosEstructurados = {
 
         raiz.style.setProperty('--tapa', tapa.toFixed(4));
         raiz.style.setProperty('--leido', leido.toFixed(4));
+
+        girarPaginas();
       }
 
       function alDesplazar() {
@@ -182,6 +184,36 @@ const datosEstructurados = {
 
       window.addEventListener('scroll', alDesplazar, { passive: true });
       window.addEventListener('resize', alDesplazar, { passive: true });
+
+      // --- 2. Las hojas que se voltean ----------------------------------
+      // Cada fotografía intermedia es una página del libro: se queda fija
+      // arriba y gira sobre su lomo izquierdo conforme sigues bajando,
+      // igual que la tapa. `--p` va de 0 a 1 sobre ese recorrido.
+      const zonas = [...document.querySelectorAll<HTMLElement>('.hoja-zona')];
+
+      function girarPaginas() {
+        zonas.forEach((zona) => {
+          const hoja = zona.firstElementChild as HTMLElement | null;
+          if (!hoja) return;
+
+          // Se mide la zona, que es estática. En la hoja —que es `sticky`—
+          // `offsetTop` deja de dar su posición de maquetación en cuanto se
+          // clava y devuelve la posición actual, así que el avance salía
+          // siempre cero.
+          const inicio = zona.offsetTop;
+          const recorrido = zona.offsetHeight - hoja.offsetHeight;
+          if (recorrido <= 0) return;
+
+          const p = Math.min(
+            Math.max((window.scrollY - inicio) / recorrido, 0),
+            1
+          );
+          hoja.style.setProperty('--p', p.toFixed(4));
+        });
+      }
+
+      // Primera medida, ya con las páginas registradas.
+      medir();
 
       // --- 3. Las secciones se marcan al entrar -------------------------
       const hojas = document.querySelectorAll('.hoja-pasa');
@@ -204,7 +236,7 @@ const datosEstructurados = {
         hojas.forEach((h) => h.classList.add('asentada'));
       }
 
-      // --- 3. Un solo momento de autor ----------------------------------
+      // --- 4. Un solo momento de autor ----------------------------------
       // El texto nace visible y no se anima; lo que entra es el resaltador,
       // el subrayado, el descubrimiento de las fotos y las notas escritas
       // encima.
@@ -216,7 +248,7 @@ const datosEstructurados = {
         '.desvelar, .anotar, .resaltado, .trazo, [data-gesto]'
       );
 
-      // --- 4. Cada foto se funde sobre su miniatura borrosa -------------
+      // --- 5. Cada foto se funde sobre su miniatura borrosa -------------
       // Nada espera a nada: el hueco lleva la miniatura desde el principio y
       // la foto aparece encima en cuanto llega.
       document

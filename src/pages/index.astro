@@ -21,26 +21,34 @@ import { sitio } from '../data/sitio';
     <!-- Las fotos van entre las secciones, no agrupadas: son el pulso del
          recorrido. Y cada una se queda fija mientras la sección siguiente
          sube y se le pone encima: el paso de página. -->
-    <div class="hoja-fija">
-      <Corte momento={cortes.reunion} escala="medio" nota="derecha" />
+    <div class="hoja-zona">
+      <div class="hoja-fija">
+        <Corte momento={cortes.reunion} escala="medio" nota="derecha" />
+      </div>
     </div>
 
     <Horarios />
 
-    <div class="hoja-fija">
-      <Corte momento={cortes.adoracion} escala="alto" nota="izquierda" />
+    <div class="hoja-zona">
+      <div class="hoja-fija">
+        <Corte momento={cortes.adoracion} escala="alto" nota="izquierda" />
+      </div>
     </div>
 
     <Nosotros />
 
-    <div class="hoja-fija">
-      <Corte momento={cortes.generaciones} escala="medio" nota="derecha" />
+    <div class="hoja-zona">
+      <div class="hoja-fija">
+        <Corte momento={cortes.generaciones} escala="medio" nota="derecha" />
+      </div>
     </div>
 
     <Redes />
 
-    <div class="hoja-fija">
-      <Corte momento={cortes.edificio} escala="medio" nota="izquierda" />
+    <div class="hoja-zona">
+      <div class="hoja-fija">
+        <Corte momento={cortes.edificio} escala="medio" nota="izquierda" />
+      </div>
     </div>
 
     <Ubicacion />

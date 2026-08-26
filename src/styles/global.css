@@ -472,20 +472,57 @@
    desplazamiento, así que va perfecta en cualquier navegador y en
    cualquier teléfono, por viejo que sea.
    ------------------------------------------------------------------ */
+/* La zona de giro. Es estática a propósito: en un elemento `sticky` ya
+   clavado, `offsetTop` deja de dar su posición de maquetación y devuelve la
+   posición actual, así que medirlo daba siempre cero de avance. El
+   contenedor no se mueve y sí se puede medir.
+
+   El relleno inferior es el recorrido durante el cual la hoja se voltea. */
+.hoja-zona {
+  position: relative;
+  padding-bottom: 62vh;
+}
+
+/* La hoja que se va: se queda fija arriba y gira sobre su lomo izquierdo,
+   igual que la tapa. `--p` (0 a 1) lo pone el motor del layout. */
 .hoja-fija {
   position: sticky;
   top: 0;
-  z-index: 0;
+  z-index: 2;
+  perspective: 2200px;
 }
 
-/* La sección que llega pasa por encima. Necesita fondo opaco propio, o se
-   vería la fotografía a través.
+.hoja-fija > * {
+  transform-origin: left center;
+  backface-visibility: hidden;
+  will-change: transform;
+  transform: rotateY(calc(var(--p, 0) * -104deg));
+}
 
-   Las esquinas superiores redondeadas y la sombra son lo que hace que se
-   lea como una hoja montándose sobre otra. */
+/* Sombra que barre la hoja mientras se levanta, para que el giro tenga
+   volumen y no parezca un recorte plano. */
+.hoja-fija::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image: linear-gradient(
+    to right,
+    rgb(11 24 42 / 0.8),
+    rgb(11 24 42 / 0.18) 55%,
+    transparent
+  );
+  opacity: calc(var(--p, 0) * 0.95);
+}
+
+/* La sección siguiente se coloca detrás de la hoja que gira, ocupando el
+   recorrido del volteo. Se va descubriendo conforme la hoja se levanta:
+   eso es el cambio de página. */
 .hoja-encima {
   position: relative;
   z-index: 1;
+  margin-top: -62vh;
   border-start-start-radius: 1.75rem;
   border-start-end-radius: 1.75rem;
   box-shadow:
@@ -497,6 +534,27 @@
   box-shadow:
     0 -2px 0 color-mix(in oklab, var(--color-canto) 65%, transparent),
     0 -18px 40px -8px rgb(11 24 42 / 0.6);
+}
+
+/* Quien pidió menos movimiento no recibe el giro: la hoja se queda quieta y
+   la sección sube por encima, que ya cuenta la misma historia. */
+@media (prefers-reduced-motion: reduce) {
+  .hoja-zona {
+    padding-bottom: 0;
+  }
+
+  .hoja-fija > * {
+    transform: none;
+  }
+
+  .hoja-fija::after {
+    opacity: 0;
+  }
+
+  .hoja-encima {
+    margin-top: 0;
+    z-index: 3;
+  }
 }
 
 /* ------------------------------------------------------------------

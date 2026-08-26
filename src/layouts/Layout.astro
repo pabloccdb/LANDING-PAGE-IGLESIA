@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { sitio, direccionCompleta } from '../data/sitio';
 import { horariosSchema } from '../data/servicios';
+import Portada from '../components/Portada.astro';
 
 interface Props {
   titulo: string;
@@ -12,8 +13,8 @@ const { titulo, descripcion = sitio.descripcion } = Astro.props;
 const canonica = new URL(Astro.url.pathname, Astro.site);
 const ogImagen = new URL('/logo/og-image.jpg', Astro.site);
 
-// JSON-LD: hace que Google pueda mostrar los horarios y la ubicación
-// directamente en los resultados de búsqueda local.
+// JSON-LD: hace que Google pueda mostrar horarios y ubicación directamente en
+// los resultados de búsqueda local.
 const datosEstructurados = {
   '@context': 'https://schema.org',
   '@type': 'Church',
@@ -47,7 +48,7 @@ const datosEstructurados = {
 
     <link rel="icon" href="/logo/favicon-180.png" type="image/png" />
     <link rel="apple-touch-icon" href="/logo/favicon-180.png" />
-    <meta name="theme-color" content="#12305C" />
+    <meta name="theme-color" content="#0D2444" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={sitio.nombre} />
@@ -65,7 +66,7 @@ const datosEstructurados = {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Calistoga&family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Petrona:ital,wght@0,400..700;1,400..600&family=Archivo:wght@400;500;600&family=Caveat:wght@400;600&display=swap"
     />
 
     <script
@@ -74,68 +75,182 @@ const datosEstructurados = {
       set:html={JSON.stringify(datosEstructurados)}
     />
 
-    <!-- Marca la clase `js` antes de pintar, para que el revelado por scroll
-         no provoque un parpadeo de contenido visible→oculto. -->
+    <!-- Se ejecuta antes de pintar, para que nada parpadee. -->
     <script is:inline>
       document.documentElement.classList.add('js');
+
+      if (location.hash) {
+        // Quien llega con un ancla quiere ir a esa sección, no pasar por la
+        // tapa. Se quita, y con ella el recorrido extra del hero.
+        document.documentElement.classList.add('sin-tapa');
+      } else if ('scrollRestoration' in history) {
+        // Al recargar, el navegador devuelve la página a donde estaba. Con
+        // la página ya desplazada, la tapa aparece abierta y el visitante
+        // nunca la ve: es exactamente lo que pasa mientras se trabaja en
+        // ella, recargando una y otra vez.
+        history.scrollRestoration = 'manual';
+        window.scrollTo(0, 0);
+      }
     </script>
   </head>
 
   <body class="antialiased">
+    <!--
+      THESIS: Esta página se lee como la Biblia de estudio de alguien que sí la
+      usa, y rechaza la plantilla de iglesia (foto de stock, versículo sobre
+      atardecer, "Planifica tu visita").
+      OWN-WORLD: Tapa de piel azul marino (#0D2444) y hoja apenas cálida
+      (#FBFAF7); canto dorado (#C9A227) en cada borde de sección; tintas de
+      resaltador translúcidas; listón rojo (#A3232B). Petrona para la
+      escritura, Archivo para interfaz, Caveat para las notas a mano. Pestañas
+      de índice de pulgar como navegación; fotos giradas, metidas entre hojas.
+      STORY: El visitante ve gente real antes que texto, entiende que la
+      familia completa cabe entre semana, y sale sabiendo cómo llegar.
+      FIRST VIEWPORT: Foto de la congregación a sangre bajo velo azul; arriba
+      izquierda el logotipo pequeño; abajo izquierda, en columna estrecha, el
+      lema como versículo 1 con resaltador amarillo dibujándose bajo "servimos
+      a todos"; debajo, "Ver horarios" y "Cómo llegar".
+      FORM: La Biblia anotada — candidata 1 de 7 en la lista fundamentada;
+      elegida por el usuario sobre la asignada por el dado. Seed 379c6464.
+      FINISH: unreviewed and undocumented is unfinished; this build ends with
+      the finish review, the verdict, DESIGN.md, and every shipping raster
+      carrying its provenance.
+    -->
+
     <a
       href="#contenido"
-      class="sr-only rounded-md bg-navy-900 px-4 py-2 text-white focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-100"
+      class="sr-only rounded-sm bg-tapa px-4 py-2 text-hoja focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-100"
     >
       Saltar al contenido
     </a>
 
+    <Portada />
+
     <slot />
 
     <script>
-      // Revelado al entrar en pantalla. Desplazamiento pequeño (12px): debe
-      // leerse como una aparición, no como un deslizamiento.
+      /**
+       * Motor de movimiento del sitio.
+       *
+       * Todo va en JavaScript propio y no con `animation-timeline` de CSS:
+       * esas animaciones ligadas al scroll solo están en un 84% de los
+       * navegadores —Firefox no las tiene, y en iPhone solo desde iOS 26—, y
+       * esta página se ve sobre todo desde el teléfono. Uno de cada seis
+       * visitantes se quedaría sin la idea que sostiene el diseño.
+       *
+       * Son dos variables sobre el elemento raíz y una clase por sección. El
+       * CSS hace el resto.
+       */
+      const raiz = document.documentElement;
+
+      // El navegador puede volver a colocar la página después de que corra
+      // el script de la cabecera (restauración diferida, saltos de ancla).
+      if (!location.hash && history.scrollRestoration === 'manual') {
+        window.scrollTo(0, 0);
+        window.addEventListener('load', () => window.scrollTo(0, 0), {
+          once: true,
+        });
+      }
+
+      // --- 1. Progreso: la tapa y el marcapáginas -----------------------
+      let pendiente = false;
+
+      function medir() {
+        pendiente = false;
+
+        const y = window.scrollY;
+        const alto = window.innerHeight;
+
+        // La tapa se abre en el primer 55% de una pantalla de recorrido.
+        const tapa = Math.min(Math.max(y / (alto * 0.55), 0), 1);
+
+        // El marcapáginas baja según lo leído del documento entero.
+        const total = raiz.scrollHeight - alto;
+        const leido = total > 0 ? Math.min(Math.max(y / total, 0), 1) : 0;
+
+        raiz.style.setProperty('--tapa', tapa.toFixed(4));
+        raiz.style.setProperty('--leido', leido.toFixed(4));
+      }
+
+      function alDesplazar() {
+        // Se agrupa en un fotograma: sin esto, un scroll rápido dispara el
+        // cálculo decenas de veces por fotograma sin que nada cambie.
+        if (pendiente) return;
+        pendiente = true;
+        requestAnimationFrame(medir);
+      }
+
+      window.addEventListener('scroll', alDesplazar, { passive: true });
+      window.addEventListener('resize', alDesplazar, { passive: true });
+
+      // --- 3. Las secciones se marcan al entrar -------------------------
+      const hojas = document.querySelectorAll('.hoja-pasa');
+
+      if ('IntersectionObserver' in window) {
+        const vigia = new IntersectionObserver(
+          (entradas) => {
+            entradas.forEach((entrada) => {
+              if (!entrada.isIntersecting) return;
+              entrada.target.classList.add('asentada');
+              vigia.unobserve(entrada.target);
+            });
+          },
+          // Se dispara cuando la sección ya entró de verdad, no al asomar su
+          // borde: si no, el gesto ocurre fuera de cuadro y nadie lo ve.
+          { rootMargin: '0px 0px -22% 0px' }
+        );
+        hojas.forEach((h) => vigia.observe(h));
+      } else {
+        hojas.forEach((h) => h.classList.add('asentada'));
+      }
+
+      // --- 3. Un solo momento de autor ----------------------------------
+      // El texto nace visible y no se anima; lo que entra es el resaltador,
+      // el subrayado, el descubrimiento de las fotos y las notas escritas
+      // encima.
       const prefiereMenosMovimiento = window.matchMedia(
         '(prefers-reduced-motion: reduce)'
       ).matches;
 
-      const elementos = document.querySelectorAll<HTMLElement>(
-        '.revelar, .revelar-titular'
+      const piezas = document.querySelectorAll<HTMLElement>(
+        '.desvelar, .anotar, .resaltado, .trazo, [data-gesto]'
       );
 
+      // --- 4. Cada foto se funde sobre su miniatura borrosa -------------
+      // Nada espera a nada: el hueco lleva la miniatura desde el principio y
+      // la foto aparece encima en cuanto llega.
+      document
+        .querySelectorAll<HTMLImageElement>('[data-foto]')
+        .forEach((foto) => {
+          if (foto.complete) {
+            foto.classList.add('cargada');
+            return;
+          }
+          const listo = () => foto.classList.add('cargada');
+          foto.addEventListener('load', listo, { once: true });
+          foto.addEventListener('error', listo, { once: true });
+        });
+
+      const descubrir = (pieza: Element) => pieza.classList.add('visible');
+
       if (prefiereMenosMovimiento || !('IntersectionObserver' in window)) {
-        elementos.forEach((el) => el.classList.add('visible'));
+        piezas.forEach((el) => el.classList.add('visible'));
       } else {
         const observador = new IntersectionObserver(
           (entradas) => {
             entradas.forEach((entrada) => {
               if (!entrada.isIntersecting) return;
-              entrada.target.classList.add('visible');
+              descubrir(entrada.target);
               observador.unobserve(entrada.target);
             });
           },
-          { rootMargin: '0px 0px -10% 0px' }
+          // Margen generoso por arriba para que la imagen empiece a bajar
+          // antes de asomar, y recorte por abajo para que el gesto se vea
+          // dentro de pantalla.
+          { rootMargin: '400px 0px -18% 0px' }
         );
 
-        elementos.forEach((el) => observador.observe(el));
-
-        // Escalonado por grupo de hermanos: las tarjetas de una misma
-        // rejilla entran en cascada, pero cada sección arranca en cero.
-        // Con un índice global, las secciones de abajo heredarían el
-        // retraso acumulado de las de arriba.
-        const porPadre = new Map<Element, HTMLElement[]>();
-        elementos.forEach((el) => {
-          const padre = el.parentElement;
-          if (!padre) return;
-          const grupo = porPadre.get(padre) ?? [];
-          grupo.push(el);
-          porPadre.set(padre, grupo);
-        });
-
-        porPadre.forEach((grupo) => {
-          grupo.forEach((el, i) => {
-            el.style.transitionDelay = `${Math.min(i, 5) * 80}ms`;
-          });
-        });
+        piezas.forEach((el) => observador.observe(el));
       }
     </script>
   </body>

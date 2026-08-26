@@ -7,6 +7,8 @@ import Nosotros from '../components/Nosotros.astro';
 import Redes from '../components/Redes.astro';
 import Ubicacion from '../components/Ubicacion.astro';
 import PieDePagina from '../components/PieDePagina.astro';
+import Corte from '../components/Corte.astro';
+import { cortes } from '../data/momentos';
 import { sitio } from '../data/sitio';
 ---
 
@@ -15,9 +17,32 @@ import { sitio } from '../data/sitio';
 
   <main id="contenido">
     <Hero />
+
+    <!-- Las fotos van entre las secciones, no agrupadas: son el pulso del
+         recorrido. Y cada una se queda fija mientras la sección siguiente
+         sube y se le pone encima: el paso de página. -->
+    <div class="hoja-fija">
+      <Corte momento={cortes.reunion} escala="medio" nota="derecha" />
+    </div>
+
     <Horarios />
+
+    <div class="hoja-fija">
+      <Corte momento={cortes.adoracion} escala="alto" nota="izquierda" />
+    </div>
+
     <Nosotros />
+
+    <div class="hoja-fija">
+      <Corte momento={cortes.generaciones} escala="medio" nota="derecha" />
+    </div>
+
     <Redes />
+
+    <div class="hoja-fija">
+      <Corte momento={cortes.edificio} escala="medio" nota="izquierda" />
+    </div>
+
     <Ubicacion />
   </main>
 

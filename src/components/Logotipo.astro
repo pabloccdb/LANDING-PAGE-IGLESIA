@@ -1,0 +1,42 @@
+---
+/**
+ * Logotipo de la iglesia, incrustado en el HTML.
+ *
+ * Va en línea y no como <img> para que el SVG herede `currentColor`: el mismo
+ * archivo sirve en blanco sobre azul y en azul sobre fondo claro, sin
+ * duplicar assets ni pedir una segunda descarga.
+ */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+interface Props {
+  /** Texto alternativo. Vacío cuando el nombre ya aparece al lado. */
+  titulo?: string;
+  class?: string;
+}
+
+const { titulo = 'Iglesia Bautista Buenos Aires', class: clase = '' } =
+  Astro.props;
+
+const RUTA = path.resolve(process.cwd(), 'public', 'logo', 'ibba.svg');
+const svg = readFileSync(RUTA, 'utf8');
+
+// El SVG trae su propio aria-label; aquí se ajusta al uso concreto y se le
+// inyecta la clase de tamaño.
+const marcado = svg
+  .replace(
+    /<svg([^>]*)>/,
+    (_todo, atributos) =>
+      `<svg${atributos
+        .replace(/\srole="[^"]*"/g, '')
+        .replace(/\saria-label="[^"]*"/g, '')
+        .replace(/\sclass="[^"]*"/g, '')} class="${clase}" ${
+        titulo
+          ? `role="img" aria-label="${titulo}"`
+          : 'role="presentation" aria-hidden="true"'
+      }>`
+  )
+  .trim();
+---
+
+<Fragment set:html={marcado} />

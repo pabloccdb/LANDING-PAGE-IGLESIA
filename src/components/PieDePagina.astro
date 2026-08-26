@@ -1,35 +1,39 @@
 ---
+/**
+ * Pie de página: la contratapa del libro.
+ *
+ * Cierra con el lema escrito una última vez, resaltado, y el canto dorado
+ * arriba para marcar el borde de la hoja.
+ */
 import { sitio } from '../data/sitio';
+import Logotipo from './Logotipo.astro';
 import Icono from './Icono.astro';
-import FondoAurora from './FondoAurora.astro';
 
 const anio = new Date().getFullYear();
 ---
 
-<footer class="relative overflow-hidden bg-navy-950 py-20">
-  <FondoAurora intensidad="sutil" />
+<footer class="hoja-encima hoja-oscura bg-tapa pt-16 pb-12">
+  <div aria-hidden="true" class="canto absolute inset-x-0 top-0 h-1"></div>
 
-  <div class="contenedor relative">
-    <div
-      class="flex flex-col items-center gap-10 text-center md:flex-row md:justify-between md:text-left"
-    >
+  <div class="contenedor">
+    <div class="flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
       <div>
-        <img
-          src="/logo/ibba-blanco-400.png"
-          alt={sitio.nombre}
-          width="400"
-          height="180"
-          loading="lazy"
-          decoding="async"
-          class="mx-auto h-10 w-auto md:mx-0"
-        />
-        <p class="mt-4 font-display text-lg text-white/90">
-          {sitio.lema}
+        <Logotipo titulo={sitio.nombre} class="h-14 w-auto text-hoja lg:h-16" />
+
+        <p
+          class="mt-6 font-escritura text-2xl leading-snug text-hoja lg:text-3xl"
+        >
+          Amamos a Dios,
+          <span
+            class="resaltado"
+            style="--tinta-marca: color-mix(in oklab, var(--color-marca-oro) 78%, transparent)"
+            >servimos a todos</span
+          >
         </p>
-        <p class="mt-2 text-sm text-white/65">
-          {sitio.direccion.calle} · {sitio.direccion.colonia} · {
-            sitio.direccion.ciudad
-          }, {sitio.direccion.estado}
+
+        <p class="mt-5 text-sm text-hoja/60">
+          {sitio.direccion.calle} · {sitio.direccion.colonia}<br />
+          {sitio.direccion.ciudad}, {sitio.direccion.estado}
         </p>
       </div>
 
@@ -42,7 +46,7 @@ const anio = new Date().getFullYear();
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${sitio.nombreCorto} en ${red.nombre}`}
-                class="cristal flex size-12 items-center justify-center rounded-full text-white transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:bg-white/20"
+                class="flex size-12 items-center justify-center rounded-sm border border-hoja/20 text-hoja transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:border-canto hover:text-canto-alto"
               >
                 <Icono nombre={red.id} class="size-5" />
               </a>
@@ -52,10 +56,8 @@ const anio = new Date().getFullYear();
       </ul>
     </div>
 
-    <div
-      class="mt-12 border-t border-white/10 pt-8 text-center text-sm text-white/60"
-    >
-      <p>&copy; {anio} {sitio.nombre}. {sitio.ciudad}.</p>
-    </div>
+    <p class="mt-12 border-t border-hoja/10 pt-6 text-sm text-hoja/55">
+      &copy; {anio} {sitio.nombre}. {sitio.ciudad}.
+    </p>
   </div>
 </footer>

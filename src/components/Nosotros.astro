@@ -1,62 +1,103 @@
 ---
-import { sitio } from '../data/sitio';
-import FondoAurora from './FondoAurora.astro';
+/**
+ * Nosotros, sobre la tapa azul marino: el lado oscuro del libro cerrado.
+ *
+ * Se compone como un pliego de dos columnas. Antes el texto se apretaba a la
+ * izquierda y quedaba un hueco enorme de azul a la derecha; ahora el titular
+ * y la fotografía comparten la primera fila, y el texto corre debajo en dos
+ * columnas de medida bíblica.
+ */
+import { detalles } from '../data/momentos';
+import Foto from './Foto.astro';
+import Icono from './Icono.astro';
 
-// TEXTO PROVISIONAL — pendiente de que la iglesia lo apruebe o lo reescriba.
-// Está redactado para responder lo que un visitante nuevo realmente se
-// pregunta: quiénes son, qué creen, y si va a sentirse fuera de lugar.
-const parrafos = [
-  'Somos una iglesia bautista en la colonia Buenos Aires de Nogales, Sonora. Creemos en la Biblia como Palabra de Dios y en Jesucristo como el único camino de salvación.',
-  'No importa de dónde vengas ni qué tan lejos te sientas: aquí hay un lugar para ti y para tu familia. Ven como estás.',
-];
+// TEXTO PROVISIONAL — falta que la iglesia lo apruebe o lo reescriba.
+// Responde lo que un visitante nuevo de verdad se pregunta: quiénes son, qué
+// creen, y si va a sentirse fuera de lugar.
 ---
 
 <section
   id="nosotros"
-  class="relative scroll-mt-20 overflow-hidden bg-navy-950 py-28 lg:py-36"
+  class="hoja-encima hoja-oscura scroll-mt-20 overflow-hidden bg-tapa py-24 lg:py-32"
 >
-  <FondoAurora intensidad="sutil" />
-
   <div class="contenedor relative">
-    <div class="mx-auto max-w-3xl text-center">
-      <p class="rotulo revelar text-oro-300">Nosotros</p>
-
-      <blockquote class="revelar-titular mt-8">
-        <p
-          class="texto-degradado text-balance font-display text-4xl leading-[1.08] sm:text-5xl lg:text-6xl"
-        >
-          &ldquo;{sitio.lema}&rdquo;
-        </p>
-      </blockquote>
-
-      <!-- Filete dorado como separador: es el único momento en que el acento
-           aparece a tamaño visible. -->
-      <div
-        aria-hidden="true"
-        class="revelar mx-auto mt-10 h-px w-24 bg-linear-to-r from-transparent via-oro-400 to-transparent"
-      >
+    <!-- Primera fila: el titular y la foto se reparten el ancho -->
+    <div class="grid items-end gap-10 lg:grid-cols-12 lg:gap-14">
+      <div class="lg:col-span-7">
+        <h2 class="text-hoja [font-size:clamp(3rem,9vw,6rem)]">
+          Quiénes somos
+        </h2>
       </div>
 
-      <div class="revelar mx-auto mt-10 max-w-2xl space-y-5">
+      <figure class="desvelar lg:col-span-5">
+        <div class="foto-mano" style="--giro: 1.6deg">
+          <Foto
+            momento={detalles.biblia}
+            medidas="(min-width: 1024px) 38vw, 100vw"
+            proporcion="16/10"
+            anchoMaximo={560}
+            class="foto-guardada"
+          />
+        </div>
         {
-          parrafos.map((parrafo) => (
-            <p class="text-pretty text-lg text-white/75">{parrafo}</p>
-          ))
+          detalles.biblia.nota && (
+            <figcaption class="nota-margen anotar mt-4 text-hoja/70">
+              {detalles.biblia.nota}
+            </figcaption>
+          )
         }
-      </div>
+      </figure>
+    </div>
 
-      <div class="revelar mt-12">
-        <a
-          href="#horarios"
-          class="group relative inline-flex min-h-13 items-center justify-center rounded-full bg-white px-9 font-semibold text-navy-950 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.03]"
-        >
-          <span
-            aria-hidden="true"
-            class="absolute inset-0 -z-10 rounded-full bg-white/70 opacity-0 blur-xl transition-opacity duration-300 group-hover:opacity-100"
-          ></span>
-          Ven este domingo
-        </a>
+    <!-- El texto, en dos columnas de medida bíblica. Con `columns` de CSS
+         el reparto dependía del alto del contenedor y dejaba huecos; una
+         rejilla explícita es predecible. -->
+    <div
+      class="mt-14 grid gap-x-14 gap-y-7 text-xl leading-relaxed text-hoja/85 lg:grid-cols-2 lg:divide-x lg:divide-hoja/15"
+    >
+      <p class="capitular capitular-clara [text-wrap:pretty] lg:pr-14">
+        Somos una iglesia bautista en la colonia Buenos Aires de Nogales.
+        Creemos en la Biblia como Palabra de Dios y en Jesucristo como
+        <span
+          class="resaltado"
+          style="--tinta-marca: var(--color-marca-cielo)"
+          >el único camino de salvación</span
+        >.
+      </p>
+
+      <div class="space-y-7 lg:pl-14">
+      <p class="[text-wrap:pretty]">
+        <span class="versiculo versiculo-claro">2</span> No importa de dónde
+        vengas ni qué tan lejos te sientas.
+        <span
+          class="resaltado"
+          style="--tinta-marca: var(--color-marca-oro)"
+          >Aquí hay un lugar para ti y para tu familia.</span
+        > Ven como estás.
+      </p>
+
+      <p class="[text-wrap:pretty]">
+        <span class="versiculo versiculo-claro">3</span> Hay quien lleva
+        cincuenta años sentándose en la misma banca, y quien llegó el domingo
+        pasado. Los dos caben.
+      </p>
+
+      <p class="nota-margen anotar text-hoja/75">
+        &mdash; sin requisitos, sin cuotas
+      </p>
       </div>
     </div>
+
+    <div class="mt-14">
+      <a
+        href="#horarios"
+        class="inline-flex min-h-13 items-center justify-center gap-2 rounded-sm bg-canto px-9 font-semibold text-tapa transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.03]"
+      >
+        Ven este domingo
+        <Icono nombre="flecha" class="size-4 -rotate-90" />
+      </a>
+    </div>
   </div>
+
+  <div aria-hidden="true" class="canto absolute inset-x-0 bottom-0 h-1"></div>
 </section>

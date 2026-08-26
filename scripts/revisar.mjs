@@ -62,12 +62,19 @@ async function main() {
 
     console.log(`\n=== ${perfil.nombre} (${perfil.width}px) ===`);
     console.log(
-      `scrollWidth ${informe.scrollWidth} / viewport ${informe.viewport}`
+      `ancho de contenido ${informe.scrollWidth} / ventana ${informe.viewport}` +
+        (informe.scrollWidth > informe.viewport
+          ? informe.desbordaHorizontal
+            ? '  (SE DESPLAZA)'
+            : '  (recortado, no se desplaza)'
+          : '')
     );
 
     const problemas = [
       ...(informe.desbordaHorizontal
-        ? [`Scroll horizontal: ${informe.scrollWidth} > ${informe.viewport}`]
+        ? [
+            `La página se puede arrastrar de lado (${informe.scrollWidth} > ${informe.viewport})`,
+          ]
         : []),
       ...informe.tactilesPequenos.map(
         (t) => `Destino táctil ${t.tamano} (<44px): ${t.texto}`
@@ -117,6 +124,15 @@ async function main() {
 function auditar() {
   const viewport = document.documentElement.clientWidth;
   const scrollWidth = document.documentElement.scrollWidth;
+
+  // Comparar anchos no basta: un elemento con `transform` ensancha su caja
+  // de pintado sin que la página pueda desplazarse, y con `overflow-x: clip`
+  // en la raíz eso queda recortado. Lo que molesta al usuario es poder
+  // arrastrar la página de lado, así que se comprueba eso directamente.
+  const antes = document.documentElement.scrollLeft;
+  document.documentElement.scrollLeft = 40;
+  const sePuedeDesplazar = document.documentElement.scrollLeft > 0;
+  document.documentElement.scrollLeft = antes;
 
   const visible = (el) => {
     const r = el.getBoundingClientRect();
@@ -282,8 +298,7 @@ function auditar() {
   return {
     viewport,
     scrollWidth,
-    // 1px de tolerancia: el redondeo subpíxel produce falsos positivos.
-    desbordaHorizontal: scrollWidth > viewport + 1,
+    desbordaHorizontal: sePuedeDesplazar,
     tactilesPequenos,
     contrasteBajo,
     contrasteManual,

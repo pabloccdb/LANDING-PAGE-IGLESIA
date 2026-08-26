@@ -1,15 +1,22 @@
 ---
+/**
+ * Redes sociales.
+ *
+ * Antes esta sección apoyaba media composición en el muro embebido de
+ * Facebook. Era frágil: si el iframe no cargaba —bloqueado, sin conexión, o
+ * simplemente lento— quedaba un hueco blanco enorme. Ahora la sección se
+ * sostiene sola con fotografía propia, y el muro es un extra al final.
+ *
+ * El contrato de datos de `redes.json` no cambia: cuando lleguen los tokens
+ * de Meta, cada cuenta mostrará su publicación real sin tocar este archivo.
+ */
 import { sitio } from '../data/sitio';
+import { detalles } from '../data/momentos';
 import Icono from './Icono.astro';
+import Foto from './Foto.astro';
+import Subrayado from './Subrayado.astro';
 import datosRedes from '../data/redes.json';
 
-/**
- * Etapa A del plan: las tarjetas se alimentan de `src/data/redes.json`.
- * Mientras ese archivo se edite a mano, los campos vienen en null y cada
- * tarjeta cae a su estado "visítanos". Cuando la función serverless de la
- * Fase 7 empiece a llenarlo, estas mismas tarjetas muestran la publicación
- * real sin tocar una línea de este componente.
- */
 type Publicacion = {
   red: string;
   url: string;
@@ -28,14 +35,12 @@ const formatoFecha = new Intl.DateTimeFormat('es-MX', {
   timeZone: sitio.zonaHoraria,
 });
 
-const tarjetas = sitio.redes.map((red) => {
+const fichas = sitio.redes.map((red) => {
   const publicacion = publicaciones.find((p) => p.red === red.id);
-  const tienePublicacion = Boolean(publicacion?.fecha && publicacion?.miniatura);
-
   return {
     ...red,
     publicacion: publicacion ?? null,
-    tienePublicacion,
+    tienePublicacion: Boolean(publicacion?.fecha && publicacion?.miniatura),
     fechaLegible:
       publicacion?.fecha && !Number.isNaN(Date.parse(publicacion.fecha))
         ? formatoFecha.format(new Date(publicacion.fecha))
@@ -43,184 +48,143 @@ const tarjetas = sitio.redes.map((red) => {
   };
 });
 
-const COLOR_RED: Record<string, string> = {
-  instagram: 'text-[#C13584]',
-  facebook: 'text-[#1877F2]',
-  tiktok: 'text-navy-950',
-};
-
-// Halo que aparece detrás del icono al pasar el puntero, con el color de
-// cada red. Es lo que hace que las tres tarjetas se sientan distintas sin
-// romper la paleta del sitio.
-const HALO_RED: Record<string, string> = {
-  instagram: 'bg-[#C13584]/25',
-  facebook: 'bg-[#1877F2]/25',
-  tiktok: 'bg-navy-600/25',
-};
+/** Fotos que se apilan como las que alguien deja sueltas sobre la mesa. */
+const pila = [
+  { momento: detalles.apuntes, giro: '-3.2deg', clase: 'lg:mt-0' },
+  { momento: detalles.ensenanza, giro: '2.4deg', clase: 'lg:mt-10' },
+  { momento: detalles.estudio, giro: '-1.6deg', clase: 'lg:-mt-4' },
+];
 ---
 
 <section
   id="redes"
-  class="relative scroll-mt-20 overflow-hidden bg-hueso py-24 lg:py-32"
+  class="fibra hoja-encima scroll-mt-20 bg-hoja py-24 lg:py-32"
 >
-  <div
-    aria-hidden="true"
-    class="pointer-events-none absolute inset-x-0 bottom-0 h-[420px] [background:radial-gradient(55%_100%_at_50%_100%,rgb(46_103_172/0.10),transparent_70%)]"
-  >
-  </div>
-
   <div class="contenedor relative">
-    <div class="mx-auto max-w-2xl text-center">
-      <p class="rotulo revelar text-navy-600">Redes sociales</p>
-      <h2
-        class="revelar-titular mt-4 text-5xl text-navy-950 sm:text-6xl lg:text-7xl"
-      >
-        Lo más reciente
-      </h2>
-      <p class="revelar mt-6 text-pretty text-lg text-tinta-suave">
-        Síguenos para ver lo que Dios está haciendo en la iglesia.
+    <h2 class="relative inline-block text-tinta [font-size:clamp(3rem,9vw,6rem)]">
+      La semana pasada
+      <Subrayado />
+    </h2>
+
+    <div class="columna">
+      <p class="capitular mt-10 text-lg text-tinta-suave [text-wrap:pretty]">
+        Subimos lo que va pasando: los servicios, los campamentos, la escuela
+        de verano. Entra y mira si te late.
       </p>
     </div>
 
-    <div class="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <!-- Fotos sueltas sobre la mesa. Al pasar el puntero se enderezan. -->
+    <div class="mt-14 grid gap-8 sm:grid-cols-3 lg:gap-10">
       {
-        tarjetas.map((tarjeta) => (
-          <article class="tarjeta tarjeta-elevable revelar group relative flex flex-col overflow-hidden">
-            <span
-              aria-hidden="true"
-              class="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-navy-500 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-            />
-
-            <div class="flex items-center gap-3 px-6 py-5">
-              <span class="relative flex shrink-0 items-center justify-center">
-                <span
-                  aria-hidden="true"
-                  class={`absolute size-9 rounded-full opacity-0 blur-lg transition-opacity duration-300 group-hover:opacity-100 ${HALO_RED[tarjeta.id]}`}
-                />
-                <Icono
-                  nombre={tarjeta.id}
-                  class={`relative size-7 ${COLOR_RED[tarjeta.id]}`}
-                />
-              </span>
-              <div class="min-w-0">
-                <h3 class="font-display text-lg text-navy-950">
-                  {tarjeta.nombre}
-                </h3>
-                <p class="truncate text-sm text-tinta-suave">
-                  {tarjeta.usuario}
-                </p>
-              </div>
+        pila.map((hoja) => (
+          <figure class={`desvelar ${hoja.clase}`}>
+            <div class="foto-mano" style={`--giro: ${hoja.giro}`}>
+              <Foto
+                momento={hoja.momento}
+                medidas="(min-width: 640px) 30vw, 100vw"
+                proporcion="4/3"
+                anchoMaximo={440}
+                class="foto-guardada"
+              />
             </div>
-
-            {tarjeta.tienePublicacion && tarjeta.publicacion ? (
-              <>
-                <img
-                  src={tarjeta.publicacion.miniatura ?? ''}
-                  alt={
-                    tarjeta.publicacion.texto
-                      ? `Publicación en ${tarjeta.nombre}: ${tarjeta.publicacion.texto.slice(0, 80)}`
-                      : `Última publicación en ${tarjeta.nombre}`
-                  }
-                  loading="lazy"
-                  decoding="async"
-                  width="640"
-                  height="640"
-                  class="aspect-square w-full bg-navy-100 object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
-                />
-                <div class="flex flex-1 flex-col px-6 py-5">
-                  {tarjeta.fechaLegible && (
-                    <p class="rotulo text-tinta-suave/80">
-                      {tarjeta.fechaLegible}
-                    </p>
-                  )}
-                  {tarjeta.publicacion.texto && (
-                    <p class="mt-3 line-clamp-4 text-sm text-tinta-suave">
-                      {tarjeta.publicacion.texto}
-                    </p>
-                  )}
-                  <a
-                    href={tarjeta.publicacion.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="mt-5 inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-navy-700 hover:text-navy-600"
-                  >
-                    Ver publicación
-                    <Icono nombre="externo" class="size-4" />
-                  </a>
-                </div>
-              </>
-            ) : (
-              /* Estado sin datos: nunca una tarjeta vacía. Se invita a seguir
-                 la cuenta, que es la acción útil de todas formas. */
-              <div class="flex flex-1 flex-col justify-between border-t border-navy-950/6 px-6 py-8">
-                <p class="text-pretty text-sm text-tinta-suave">
-                  Publicamos fotos, avisos y videos de lo que pasa en la
-                  iglesia. Entra y échale un ojo.
-                </p>
-                <a
-                  href={tarjeta.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-navy-950 px-6 font-semibold text-white transition-colors duration-300 hover:bg-navy-700"
-                >
-                  Seguir en {tarjeta.nombre}
-                  <Icono nombre="externo" class="size-4" />
-                </a>
-              </div>
+            {hoja.momento.nota && (
+              <figcaption class="nota-margen anotar mt-4">
+                {hoja.momento.nota}
+              </figcaption>
             )}
-          </article>
+          </figure>
         ))
       }
     </div>
 
-    <!-- Muro en vivo de Facebook. Es la única de las tres redes que permite
-         mostrar el timeline completo sin API aprobada. Se carga solo cuando
-         el usuario llega hasta aquí: el iframe pesa y bloquearía el arranque. -->
-    <div class="revelar mt-16">
-      <h3 class="text-center font-display text-3xl text-navy-950">
-        Muro de Facebook
-      </h3>
+    <!-- Las tres cuentas, a todo lo ancho -->
+    <ul class="mt-16 border-t border-hoja-borde">
+      {
+        fichas.map((ficha) => (
+          <li>
+            <a
+              href={ficha.publicacion?.url ?? ficha.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="renglon group -mx-3 flex items-center gap-5 border-b border-hoja-borde px-3 py-6"
+            >
+              <Icono
+                nombre={ficha.id}
+                class="size-7 shrink-0 text-tinta-suave transition-colors duration-300 group-hover:text-tinta"
+              />
+
+              <span class="min-w-0 flex-1">
+                <span class="block font-escritura text-xl font-semibold text-tinta sm:text-2xl">
+                  {ficha.nombre}
+                </span>
+                <span class="block truncate text-sm text-tinta-suave">
+                  {ficha.tienePublicacion && ficha.fechaLegible
+                    ? `Última publicación: ${ficha.fechaLegible}`
+                    : ficha.usuario}
+                </span>
+              </span>
+
+              <span class="hidden shrink-0 font-sans text-xs font-semibold tracking-[0.18em] text-canto-tinta uppercase sm:block">
+                Seguir
+              </span>
+
+              <Icono
+                nombre="externo"
+                class="size-4 shrink-0 text-tinta-suave transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              />
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <!-- Muro de Facebook: extra, no cimiento. Si no carga, la sección de
+         arriba ya se sostiene sola. -->
+    <details class="mt-14 border-b border-hoja-borde">
+      <summary
+        class="renglon -mx-3 flex cursor-pointer list-none items-center gap-4 px-3 py-5 font-escritura text-xl text-tinta"
+      >
+        <Icono
+          nombre="flecha"
+          class="size-4 shrink-0 transition-transform duration-300 [details[open]_&]:rotate-180"
+        />
+        Ver el muro de Facebook aquí mismo
+      </summary>
 
       <div
         id="muro-facebook"
         data-pagina={sitio.redes.find((r) => r.id === 'facebook')?.url}
-        class="tarjeta mx-auto mt-6 min-h-[520px] w-full max-w-[500px] overflow-hidden"
+        class="mx-auto mb-8 min-h-[560px] w-full max-w-[500px] overflow-hidden rounded-sm border border-hoja-borde bg-white"
       >
         <p class="p-8 text-center text-sm text-tinta-suave">
           Cargando publicaciones…
         </p>
       </div>
-
-      <noscript>
-        <p class="mt-4 text-center text-sm text-tinta-suave">
-          Activa JavaScript para ver el muro, o visita
-          <a
-            href="https://www.facebook.com/IBBA.Nogales"
-            class="font-semibold text-navy-700 underline"
-          >
-            nuestra página de Facebook
-          </a>.
-        </p>
-      </noscript>
-    </div>
+    </details>
   </div>
 </section>
 
 <script>
-  // El plugin de página de Facebook se inserta como iframe directo (sin el
-  // SDK de JS), así no se carga ningún script de terceros ni cookies extra.
+  // El plugin de Facebook se inserta como iframe directo, sin el SDK de JS:
+  // así no se carga ningún script de terceros ni cookies extra. Y solo se
+  // pide cuando el usuario abre el desplegable, no al llegar a la sección.
   const muro = document.getElementById('muro-facebook');
+  const desplegable = muro?.closest('details');
 
-  if (muro) {
-    const pagina = muro.dataset.pagina ?? '';
+  if (muro && desplegable) {
+    let pedido = false;
 
     const cargar = () => {
+      if (pedido) return;
+      pedido = true;
+
+      const pagina = muro.dataset.pagina ?? '';
       const ancho = Math.min(muro.clientWidth || 500, 500);
       const src = new URL('https://www.facebook.com/plugins/page.php');
       src.searchParams.set('href', pagina);
       src.searchParams.set('tabs', 'timeline');
       src.searchParams.set('width', String(ancho));
-      src.searchParams.set('height', '520');
+      src.searchParams.set('height', '560');
       src.searchParams.set('small_header', 'true');
       src.searchParams.set('adapt_container_width', 'true');
       src.searchParams.set('hide_cover', 'false');
@@ -231,19 +195,16 @@ const HALO_RED: Record<string, string> = {
       marco.src = src.toString();
       marco.title = 'Publicaciones recientes de Facebook';
       marco.width = String(ancho);
-      marco.height = '520';
+      marco.height = '560';
       marco.loading = 'lazy';
-      marco.style.border = 'none';
-      marco.style.overflow = 'hidden';
-      marco.style.display = 'block';
+      marco.style.cssText =
+        'border:none;overflow:hidden;display:block;margin:0 auto';
       marco.setAttribute('scrolling', 'no');
-      marco.setAttribute('frameborder', '0');
       marco.allow =
         'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share';
 
       // Si Facebook está bloqueado o tarda demasiado, se sustituye por un
-      // enlace. Un recuadro blanco vacío de 520px de alto sería peor que no
-      // haber puesto el muro.
+      // enlace: un recuadro vacío de 560px de alto sería peor que nada.
       let cargado = false;
       marco.addEventListener('load', () => {
         cargado = true;
@@ -252,35 +213,21 @@ const HALO_RED: Record<string, string> = {
       window.setTimeout(() => {
         if (cargado) return;
         const respaldo = document.createElement('div');
-        respaldo.className = 'flex flex-col items-center gap-4 p-10 text-center';
-        respaldo.innerHTML = `
-          <p class="text-sm text-tinta-suave">
-            No pudimos cargar el muro aquí. Puedes verlo directamente en Facebook.
-          </p>
-          <a
-            href="${pagina}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex min-h-12 items-center rounded-full bg-navy-950 px-6 font-semibold text-white"
-          >Abrir en Facebook</a>`;
+        respaldo.className =
+          'flex flex-col items-center gap-4 p-10 text-center';
+        respaldo.innerHTML =
+          '<p class="text-sm text-tinta-suave">No pudimos cargar el muro aquí. Puedes verlo directamente en Facebook.</p>' +
+          '<a href="' +
+          pagina +
+          '" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-12 items-center rounded-sm bg-tapa px-6 font-semibold text-hoja">Abrir en Facebook</a>';
         muro.replaceChildren(respaldo);
       }, 8000);
 
       muro.replaceChildren(marco);
     };
 
-    if ('IntersectionObserver' in window) {
-      const observador = new IntersectionObserver(
-        ([entrada]) => {
-          if (!entrada.isIntersecting) return;
-          observador.disconnect();
-          cargar();
-        },
-        { rootMargin: '300px' }
-      );
-      observador.observe(muro);
-    } else {
-      cargar();
-    }
+    desplegable.addEventListener('toggle', () => {
+      if (desplegable.open) cargar();
+    });
   }
 </script>

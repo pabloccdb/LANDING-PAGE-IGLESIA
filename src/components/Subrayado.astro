@@ -1,0 +1,44 @@
+---
+/**
+ * Subrayado hecho a mano bajo un texto.
+ *
+ * Es un trazo SVG, no un `border-bottom`: la línea tiene temblor, entra y
+ * sale con grosor distinto, y se dibuja de izquierda a derecha al aparecer.
+ * Un borde recto se leería como interfaz; esto se lee como lápiz.
+ *
+ * El `pathLength` normalizado a 100 permite que la animación funcione igual
+ * para cualquier ancho, sin medir el trazo en JavaScript.
+ */
+interface Props {
+  /** Grosor del trazo. */
+  grosor?: number;
+  color?: string;
+  class?: string;
+}
+
+const {
+  grosor = 4,
+  color = 'var(--color-liston)',
+  class: clase = '',
+} = Astro.props;
+---
+
+<svg
+  class={`trazo pointer-events-none absolute inset-x-0 -bottom-2 w-full ${clase}`}
+  viewBox="0 0 300 14"
+  preserveAspectRatio="none"
+  height="14"
+  fill="none"
+  aria-hidden="true"
+  focusable="false"
+  style={`--largo: 100`}
+>
+  <path
+    d="M2 9.5 C 46 4.5, 92 11, 138 7 S 226 3.5, 298 8"
+    stroke={color}
+    stroke-width={grosor}
+    stroke-linecap="round"
+    pathLength="100"
+    opacity="0.85"
+  />
+</svg>

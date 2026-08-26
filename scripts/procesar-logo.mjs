@@ -1,85 +1,80 @@
 /**
- * Procesa el logotipo original de IBBA.
+ * Convierte el logotipo entregado por la iglesia en assets de sitio.
  *
- * El archivo de origen es un PNG de 24 bits sin canal alfa: las letras son
- * blancas sobre fondo blanco y solo las distingue un contorno gris muy fino
- * (parece un archivo pensado para corte de vinil). Tal cual, colocado sobre
- * azul marino se vería como un rectángulo blanco sólido.
+ * Origen: `logo-fuente/ibba.png`, un PNG con transparencia real donde las
+ * letras son blancas. Trae dos defectos que se corrigen aquí:
+ *   1. una barra vertical suelta pegada al borde derecho, ajena al logotipo;
+ *   2. resolución modesta (609px), insuficiente para un titular a pantalla
+ *      completa.
  *
- * Este script reconstruye las formas reales aplicando la regla par-impar:
- *   - se binariza el contorno,
- *   - se etiquetan las regiones blancas conectadas,
- *   - para cada región se cuenta cuántas veces un rayo horizontal cruza el
- *     contorno hasta salir de la imagen,
- *   - cruces impares = dentro de una letra (opaco),
- *     cruces pares  = fondo exterior o contraforma de la b/o/a (transparente).
+ * El segundo se resuelve vectorizando: las formas son geometría limpia, así
+ * que se trazan a SVG y a partir de ahí el logotipo es nítido a cualquier
+ * tamaño y pesa unos pocos kilobytes. El SVG usa `currentColor`, de modo que
+ * un mismo archivo sirve en blanco sobre azul y en azul sobre claro.
  *
- * Resultado: letras sólidas con las contraformas y la cruz recortadas, con
- * transparencia real, exportadas en blanco y en azul marino.
+ * Uso:  node scripts/procesar-logo.mjs
  */
 
 import sharp from 'sharp';
-import { mkdir } from 'node:fs/promises';
+import potrace from 'potrace';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ORIGEN = path.join(RAIZ, 'AMAMOS A DIOS SERVIMOS A TODOS.png');
+const ORIGEN = path.join(RAIZ, 'logo-fuente', 'ibba.png');
 const DESTINO = path.join(RAIZ, 'public', 'logo');
 
-/** Por debajo de este brillo un píxel se considera parte del contorno. */
-const UMBRAL_CONTORNO = 235;
-/** Margen alrededor del recorte, en porcentaje del lado mayor. */
-const MARGEN = 0.04;
+/** Un píxel cuenta como parte del logotipo a partir de esta opacidad. */
+const ALFA_MINIMA = 40;
+/**
+ * Ancho mínimo en píxeles para que una columna se considere parte del
+ * logotipo. Descarta la barra suelta del borde y el ruido de compresión.
+ */
+const COLUMNA_MINIMA = 3;
+/** Hueco horizontal que se interpreta como "aquí termina el logotipo". */
+const HUECO_CORTE = 20;
 
-const COLORES = {
-  blanco: { r: 255, g: 255, b: 255 },
-  navy: { r: 18, g: 48, b: 92 }, // --navy-900
-};
+const NAVY = { r: 18, g: 48, b: 92 };
 
 async function main() {
   await mkdir(DESTINO, { recursive: true });
 
-  const imagen = sharp(ORIGEN);
-  const { width, height } = await imagen.metadata();
-  const gris = await imagen.clone().greyscale().raw().toBuffer();
+  const original = sharp(ORIGEN).ensureAlpha();
+  const { data, info } = await original
+    .clone()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
 
-  console.log(`Origen: ${width}x${height}`);
+  const caja = recorteReal(data, info.width, info.height);
+  console.log(
+    `Origen ${info.width}x${info.height} → recorte ${caja.w}x${caja.h} en (${caja.x}, ${caja.y})`
+  );
 
-  const total = width * height;
-  const esContorno = new Uint8Array(total);
-  for (let i = 0; i < total; i++) {
-    if (gris[i] < UMBRAL_CONTORNO) esContorno[i] = 1;
-  }
+  // Se recorta y se pasa a negro sobre blanco, que es lo que espera el
+  // trazador: sin alfa y con el contraste al máximo.
+  const paraTrazar = await sharp(ORIGEN)
+    .ensureAlpha()
+    .extract({ left: caja.x, top: caja.y, width: caja.w, height: caja.h })
+    .extractChannel('alpha')
+    .negate()
+    .threshold(128)
+    .png()
+    .toBuffer();
 
-  const opaco = marcarOpacos(esContorno, width, height);
-  engrosarTrazosFinos(opaco, width, height);
-  const caja = calcularRecorte(opaco, width, height);
-  console.log(`Recorte: ${caja.w}x${caja.h} en (${caja.x}, ${caja.y})`);
+  const svg = await trazar(paraTrazar, caja);
+  await writeFile(path.join(DESTINO, 'ibba.svg'), svg, 'utf8');
+  console.log(`  ibba.svg (${Math.round(svg.length / 1024)} KB)`);
 
-  for (const [nombre, color] of Object.entries(COLORES)) {
-    const rgba = componer(opaco, width, caja, color);
-    const base = sharp(rgba, {
-      raw: { width: caja.w, height: caja.h, channels: 4 },
-    });
+  // Respaldos en PNG para los sitios donde un SVG no encaja: favicon y la
+  // imagen que se ve al compartir el enlace.
+  const recortado = sharp(ORIGEN)
+    .ensureAlpha()
+    .extract({ left: caja.x, top: caja.y, width: caja.w, height: caja.h });
 
-    for (const ancho of [1600, 800, 400]) {
-      const salida = path.join(DESTINO, `ibba-${nombre}-${ancho}.png`);
-      await base
-        .clone()
-        .resize({ width: ancho, fit: 'inside', withoutEnlargement: true })
-        .png({ compressionLevel: 9 })
-        .toFile(salida);
-      console.log(`  ${path.basename(salida)}`);
-    }
-  }
-
-  // Favicon: la "i" con la cruz sola no se lee a 32px, así que se usa el
-  // wordmark completo en azul sobre fondo transparente, cuadrado.
   const lado = Math.max(caja.w, caja.h);
-  await sharp(componer(opaco, width, caja, COLORES.navy), {
-    raw: { width: caja.w, height: caja.h, channels: 4 },
-  })
+  await recortado
+    .clone()
     .extend({
       top: Math.round((lado - caja.h) / 2),
       bottom: lado - caja.h - Math.round((lado - caja.h) / 2),
@@ -90,214 +85,70 @@ async function main() {
     .resize(180, 180)
     .png()
     .toFile(path.join(DESTINO, 'favicon-180.png'));
+  console.log('  favicon-180.png');
 
-  // Imagen para cuando alguien comparte el enlace en WhatsApp o Facebook:
-  // logotipo blanco sobre azul marino, que es la combinación de la marca.
-  await sharp(componer(opaco, width, caja, COLORES.blanco), {
-    raw: { width: caja.w, height: caja.h, channels: 4 },
-  })
-    .resize({ width: 1000, fit: 'inside' })
-    .flatten({ background: COLORES.navy })
+  await recortado
+    .clone()
+    .resize({ width: 900, fit: 'inside' })
+    .flatten({ background: NAVY })
     .extend({
-      top: 180,
-      bottom: 180,
-      left: 100,
-      right: 100,
-      background: COLORES.navy,
+      top: 200,
+      bottom: 200,
+      left: 150,
+      right: 150,
+      background: NAVY,
     })
     .jpeg({ quality: 88 })
     .toFile(path.join(DESTINO, 'og-image.jpg'));
-
-  console.log('  favicon-180.png\n  og-image.jpg\nListo.');
+  console.log('  og-image.jpg');
 }
 
 /**
- * Devuelve un mapa de píxeles opacos: contorno + regiones con paridad impar.
+ * Calcula el recorte del logotipo real, ignorando lo que cuelga suelto del
+ * borde derecho. Se recorren las columnas desde la izquierda y se corta en
+ * cuanto aparece un hueco vacío ancho: lo que venga después es el defecto.
  */
-function marcarOpacos(esContorno, width, height) {
-  const opaco = new Uint8Array(esContorno); // el contorno siempre es opaco
-  const visitado = new Uint8Array(width * height);
-  const pila = new Int32Array(width * height);
-
-  for (let inicio = 0; inicio < width * height; inicio++) {
-    if (esContorno[inicio] || visitado[inicio]) continue;
-
-    // Paridad de la región: cruces de contorno hacia el borde izquierdo.
-    const y = (inicio / width) | 0;
-    const x = inicio - y * width;
-    const dentro = contarCruces(esContorno, width, x, y) % 2 === 1;
-
-    // Inundación 4-conexa de toda la región.
-    let tope = 0;
-    pila[tope++] = inicio;
-    visitado[inicio] = 1;
-
-    const empujar = (q) => {
-      if (!visitado[q] && !esContorno[q]) {
-        visitado[q] = 1;
-        pila[tope++] = q;
-      }
-    };
-
-    while (tope > 0) {
-      const p = pila[--tope];
-      if (dentro) opaco[p] = 1;
-
-      const py = (p / width) | 0;
-      const px = p - py * width;
-
-      if (px > 0) empujar(p - 1);
-      if (px < width - 1) empujar(p + 1);
-      if (py > 0) empujar(p - width);
-      if (py < height - 1) empujar(p + width);
-    }
-  }
-
-  return opaco;
-}
-
-/**
- * El punto de la "i" es un círculo con una cruz dibujados a trazo fino. Junto
- * a unas letras de palo muy pesadas se ve desbalanceado, y al reducir el
- * logotipo a 400px los trazos casi desaparecen. Se engrosan por dilatación,
- * solo los componentes claramente más ligeros que el conjunto.
- */
-function engrosarTrazosFinos(opaco, width, height) {
-  const componentes = etiquetarComponentes(opaco, width, height);
-  let areaTotal = 0;
-  for (let i = 0; i < opaco.length; i++) areaTotal += opaco[i];
-
-  for (const comp of componentes) {
-    const ancho = comp.maxX - comp.minX + 1;
-    const alto = comp.maxY - comp.minY + 1;
-    const densidad = comp.area / (ancho * alto);
-
-    // Trazo fino: ocupa poco del total y llena poco de su propia caja.
-    if (comp.area > areaTotal * 0.02 || densidad > 0.45) continue;
-
-    const radio = Math.max(1, Math.round(Math.max(ancho, alto) * 0.055));
-    dilatar(opaco, width, height, comp, radio);
-  }
-}
-
-function etiquetarComponentes(opaco, width, height) {
-  const visitado = new Uint8Array(width * height);
-  const pila = new Int32Array(width * height);
-  const componentes = [];
-
-  for (let inicio = 0; inicio < width * height; inicio++) {
-    if (!opaco[inicio] || visitado[inicio]) continue;
-
-    const comp = { area: 0, minX: width, minY: height, maxX: 0, maxY: 0 };
-    let tope = 0;
-    pila[tope++] = inicio;
-    visitado[inicio] = 1;
-
-    while (tope > 0) {
-      const p = pila[--tope];
-      const py = (p / width) | 0;
-      const px = p - py * width;
-
-      comp.area++;
-      if (px < comp.minX) comp.minX = px;
-      if (px > comp.maxX) comp.maxX = px;
-      if (py < comp.minY) comp.minY = py;
-      if (py > comp.maxY) comp.maxY = py;
-
-      // 8-conexa: los trazos diagonales del círculo se romperían con 4-conexa.
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const nx = px + dx;
-          const ny = py + dy;
-          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-          const q = ny * width + nx;
-          if (opaco[q] && !visitado[q]) {
-            visitado[q] = 1;
-            pila[tope++] = q;
-          }
-        }
-      }
-    }
-
-    componentes.push(comp);
-  }
-
-  return componentes;
-}
-
-/** Dilatación cuadrada separable, acotada a la caja del componente. */
-function dilatar(opaco, width, height, comp, radio) {
-  const x0 = Math.max(0, comp.minX - radio);
-  const y0 = Math.max(0, comp.minY - radio);
-  const x1 = Math.min(width - 1, comp.maxX + radio);
-  const y1 = Math.min(height - 1, comp.maxY + radio);
-  const w = x1 - x0 + 1;
-  const h = y1 - y0 + 1;
-
-  const origen = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      origen[y * w + x] = opaco[(y + y0) * width + (x + x0)];
-    }
-  }
-
-  const paso = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let v = 0;
-      for (let d = -radio; d <= radio && !v; d++) {
-        const nx = x + d;
-        if (nx >= 0 && nx < w) v = origen[y * w + nx];
-      }
-      paso[y * w + x] = v;
-    }
-  }
-
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let v = 0;
-      for (let d = -radio; d <= radio && !v; d++) {
-        const ny = y + d;
-        if (ny >= 0 && ny < h) v = paso[ny * w + x];
-      }
-      if (v) opaco[(y + y0) * width + (x + x0)] = 1;
-    }
-  }
-}
-
-/** Cuenta grupos consecutivos de contorno entre (x,y) y el borde izquierdo. */
-function contarCruces(esContorno, width, x, y) {
-  const fila = y * width;
-  let cruces = 0;
-  let anterior = 0;
-  for (let i = 0; i < x; i++) {
-    const actual = esContorno[fila + i];
-    if (actual && !anterior) cruces++;
-    anterior = actual;
-  }
-  return cruces;
-}
-
-function calcularRecorte(opaco, width, height) {
-  let minX = width;
-  let minY = height;
-  let maxX = -1;
-  let maxY = -1;
+function recorteReal(data, width, height) {
+  const columnas = new Array(width).fill(0);
+  const filas = new Array(height).fill(0);
 
   for (let y = 0; y < height; y++) {
-    const fila = y * width;
     for (let x = 0; x < width; x++) {
-      if (!opaco[fila + x]) continue;
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
+      if (data[(y * width + x) * 4 + 3] > ALFA_MINIMA) {
+        columnas[x]++;
+        filas[y]++;
+      }
     }
   }
 
-  if (maxX < 0) throw new Error('No se detectó ninguna forma en el logotipo.');
+  const tiene = (x) => columnas[x] >= COLUMNA_MINIMA;
 
-  const margen = Math.round(Math.max(maxX - minX, maxY - minY) * MARGEN);
+  let minX = columnas.findIndex((_, x) => tiene(x));
+  if (minX < 0) throw new Error('El archivo no contiene ningún logotipo.');
+
+  let maxX = minX;
+  let hueco = 0;
+  for (let x = minX; x < width; x++) {
+    if (tiene(x)) {
+      maxX = x;
+      hueco = 0;
+    } else if (++hueco > HUECO_CORTE) {
+      break;
+    }
+  }
+
+  const minY = filas.findIndex((v) => v > 0);
+  let maxY = minY;
+  for (let y = minY; y < height; y++) {
+    // Solo cuentan las filas dentro del rango horizontal ya decidido.
+    let hay = false;
+    for (let x = minX; x <= maxX && !hay; x++) {
+      if (data[(y * width + x) * 4 + 3] > ALFA_MINIMA) hay = true;
+    }
+    if (hay) maxY = y;
+  }
+
+  const margen = 2;
   const x = Math.max(0, minX - margen);
   const y = Math.max(0, minY - margen);
   return {
@@ -308,21 +159,37 @@ function calcularRecorte(opaco, width, height) {
   };
 }
 
-/** Genera el buffer RGBA recortado, con el color pedido y alfa binaria. */
-function componer(opaco, width, caja, color) {
-  const rgba = Buffer.alloc(caja.w * caja.h * 4);
-  for (let y = 0; y < caja.h; y++) {
-    const origen = (y + caja.y) * width + caja.x;
-    const destino = y * caja.w * 4;
-    for (let x = 0; x < caja.w; x++) {
-      const o = destino + x * 4;
-      rgba[o] = color.r;
-      rgba[o + 1] = color.g;
-      rgba[o + 2] = color.b;
-      rgba[o + 3] = opaco[origen + x] ? 255 : 0;
-    }
-  }
-  return rgba;
+/** Traza el mapa de bits a SVG y lo deja listo para heredar el color. */
+function trazar(buffer, caja) {
+  return new Promise((resolve, reject) => {
+    potrace.trace(
+      buffer,
+      {
+        // Umbral alto: las formas ya vienen binarias, no hay que interpretar.
+        threshold: 128,
+        turdSize: 4, // descarta motas sueltas de menos de 4 px
+        optCurve: true,
+        optTolerance: 0.2,
+        alphaMax: 1,
+      },
+      (error, resultado) => {
+        if (error) return reject(error);
+
+        const limpio = resultado
+          // potrace escribe el color a fuego; con currentColor un mismo
+          // archivo sirve en blanco sobre azul y en azul sobre claro.
+          .replace(/fill="[^"]*"/g, 'fill="currentColor"')
+          .replace(/<svg([^>]*)>/, (todo, atributos) => {
+            const sinTamano = atributos
+              .replace(/\s(width|height)="[^"]*"/g, '')
+              .replace(/\sviewBox="[^"]*"/, '');
+            return `<svg${sinTamano} viewBox="0 0 ${caja.w} ${caja.h}" role="img" aria-label="Iglesia Bautista Buenos Aires">`;
+          });
+
+        resolve(limpio);
+      }
+    );
+  });
 }
 
 main().catch((error) => {

@@ -1,319 +1,635 @@
 @import 'tailwindcss';
 
-/* ------------------------------------------------------------------
-   Tokens de marca — Iglesia Bautista Buenos Aires
-   Azul marino + blanco, con dorado como acento.
-   ------------------------------------------------------------------ */
+/* ==================================================================
+   LA BIBLIA ANOTADA — sistema visual de IBBA
+
+   El mundo no es "papel crema con serif", que es donde cae por reflejo
+   cualquier tema bookish. Son los materiales saturados de una Biblia de
+   estudio muy usada: la tapa de piel azul marino, el canto dorado, las
+   tintas de resaltador, el listón rojo y las pestañas de índice.
+   ================================================================== */
 @theme {
-  --color-navy-950: #0b1f3d;
+  /* --- Piel de la tapa: los azules de marca --- */
+  --color-tapa: #0d2444;
+  --color-tapa-alta: #14335e;
   --color-navy-900: #12305c;
-  --color-navy-800: #1a3f73;
   --color-navy-700: #23538f;
   --color-navy-600: #2e67ac;
   --color-navy-500: #4287cf;
   --color-navy-100: #e7eef9;
 
-  --color-hueso: #f7f9fc;
-  --color-oro-500: #c9a227;
-  --color-oro-400: #e0be4f;
-  --color-oro-300: #f0d98a;
+  /* --- Papel biblia: apenas cálido, nunca crema --- */
+  --color-hoja: #fbfaf7;
+  --color-hoja-borde: #ece7dc;
 
-  --color-tinta: #10233f;
-  --color-tinta-suave: #4a5a73;
+  /* --- Canto dorado --- */
+  --color-canto: #c9a227;
+  --color-canto-alto: #e8cf7a;
+  /* El dorado de marca no llega a 4.5:1 como texto sobre la hoja. Esta
+     variante oscurecida conserva el matiz y sí cumple. */
+  --color-canto-tinta: #7a5c11;
 
-  --font-display: 'Calistoga', ui-serif, Georgia, serif;
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  /* --- Listón de marcapáginas --- */
+  --color-liston: #a3232b;
+  --color-liston-alto: #c4353e;
 
-  /* Curva de salida usada en todo el sitio: arranca rápido y frena suave.
-     Es lo que hace que el movimiento se sienta caro y no mecánico. */
+  /* --- Tintas de resaltador (translúcidas en uso) --- */
+  --color-marca-oro: #f5d76e;
+  --color-marca-cielo: #a9d5f0;
+  --color-marca-verde: #b6e0b0;
+
+  /* --- Tinta --- */
+  --color-tinta: #14202f;
+  --color-tinta-suave: #5b6675;
+  --color-lapiz: #656e7d;
+
+  --font-escritura: 'Petrona', ui-serif, Georgia, serif;
+  --font-nota: 'Caveat', ui-cursive, cursive;
+  --font-sans: 'Archivo', ui-sans-serif, system-ui, sans-serif;
+
   --ease-suave: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ------------------------------------------------------------------
-   Base
-   ------------------------------------------------------------------ */
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 5rem;
+    scroll-padding-top: 4.5rem;
     -webkit-text-size-adjust: 100%;
+
+    /* La inclinación en perspectiva de las secciones ensancha su caja de
+       pintado una fracción de píxel. Se recorta con `clip`, que no crea un
+       contenedor de scroll.
+
+       `overflow-x: hidden` en el `body` —que es lo que había— sí lo crea, y
+       rompía `position: sticky`: el contenido del hero se iba hacia arriba
+       mientras la tapa aún se estaba abriendo, en vez de quedarse quieto
+       hasta terminar. */
+    overflow-x: clip;
+
+    /* La barra de scroll es parte de la página. Sin tematizar, el navegador
+       mete un gris que no pertenece a ningún sistema de diseño. */
+    scrollbar-color: var(--color-canto) var(--color-tapa);
+    scrollbar-width: thin;
   }
 
   body {
-    background-color: var(--color-hueso);
+    background-color: var(--color-hoja);
     color: var(--color-tinta);
     font-family: var(--font-sans);
     font-size: 1rem;
-    line-height: 1.6;
+    line-height: 1.65;
     text-rendering: optimizeLegibility;
-    overflow-x: hidden;
+
+    /* El cursor de escritura también se hereda si no se dice nada. */
+    caret-color: var(--color-liston);
   }
 
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
-    font-weight: 400;
-    line-height: 1.05;
+    font-family: var(--font-escritura);
+    font-weight: 600;
+    line-height: 1.04;
     letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
-  /* Tailwind v4 dejó de poner cursor de mano en los botones; se restituye
-     porque en la web es la señal de "esto se puede tocar". */
+  /* El subrayado por defecto atraviesa las descendentes de las letras. */
+  a {
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: from-font;
+  }
+
+  /* Horas y cifras en columna se leen mal con cifras proporcionales. */
+  time,
+  [data-cifras] {
+    font-variant-numeric: tabular-nums;
+  }
+
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']) {
     cursor: pointer;
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-oro-400);
+    outline: 3px solid var(--color-canto);
     outline-offset: 3px;
-    border-radius: 6px;
+    border-radius: 4px;
   }
 
   ::selection {
-    background-color: var(--color-navy-700);
-    color: #fff;
+    background-color: var(--color-marca-oro);
+    color: var(--color-tinta);
+  }
+
+  /* WebKit ignora scrollbar-color y dibuja la suya aparte. */
+  ::-webkit-scrollbar {
+    width: 11px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-tapa);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-canto);
+    border: 3px solid var(--color-tapa);
+    border-radius: 99px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-canto-alto);
   }
 }
 
 /* ------------------------------------------------------------------
-   Utilidades de composición
+   Composición
    ------------------------------------------------------------------ */
 @utility contenedor {
   width: 100%;
-  max-width: 76rem;
+  max-width: 74rem;
   margin-inline: auto;
   padding-inline: 1.5rem;
 
   @media (width >= 1024px) {
-    padding-inline: 2.5rem;
+    padding-inline: 3rem;
   }
 }
 
-@utility rotulo {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+/* Medida de lectura de 66ch: el rango donde el ojo no se pierde al volver
+   de una línea a la siguiente. */
+@utility columna {
+  max-width: 66ch;
 }
 
-/* Texto con degradado. El color base se mantiene por si el navegador no
-   soporta el recorte: nunca debe quedar texto invisible. */
-@utility texto-degradado {
-  background-image: linear-gradient(
-    180deg,
-    #ffffff 0%,
-    #ffffff 45%,
-    color-mix(in oklab, var(--color-navy-100) 80%, #ffffff) 100%
-  );
-  background-clip: text;
-  -webkit-background-clip: text;
+/* ------------------------------------------------------------------
+   Capitular iluminada
 
-  @supports (background-clip: text) or (-webkit-background-clip: text) {
-    color: transparent;
+   Sustituye al rótulo que iba encima de cada título. Un rótulo es una
+   etiqueta que le pide permiso al título para existir; la capitular abre
+   el pasaje, como en cualquier libro impreso, y no le quita jerarquía a
+   nada.
+   ------------------------------------------------------------------ */
+@utility capitular {
+  &::first-letter {
+    float: left;
+    font-family: var(--font-escritura);
+    font-weight: 700;
+    font-size: 3.6em;
+    line-height: 0.78;
+    padding-right: 0.09em;
+    padding-top: 0.04em;
+    color: var(--color-canto-tinta);
   }
 }
 
-/* Superficie de cristal sobre fondo oscuro. */
-@utility cristal {
-  background-color: rgb(255 255 255 / 0.06);
-  border: 1px solid rgb(255 255 255 / 0.12);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-/* Tarjeta clara con elevación suave y realce al pasar el puntero. */
-@utility tarjeta {
-  background-color: #fff;
-  border-radius: 1.25rem;
-  box-shadow:
-    0 1px 2px rgb(16 35 63 / 0.04),
-    0 8px 24px -12px rgb(16 35 63 / 0.14);
-  transition:
-    transform 350ms var(--ease-suave),
-    box-shadow 350ms var(--ease-suave);
-}
-
-@utility tarjeta-elevable {
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow:
-      0 1px 2px rgb(16 35 63 / 0.05),
-      0 24px 48px -20px rgb(16 35 63 / 0.28);
+@utility capitular-clara {
+  &::first-letter {
+    color: var(--color-canto-alto);
   }
 }
 
-/* Grano fino sobre los fondos oscuros: quita el aspecto de degradado
-   digital "plano" y disimula el bandeado de color. */
+/* ------------------------------------------------------------------
+   Materiales
+   ------------------------------------------------------------------ */
+
+/* Grano de papel: hace que el fondo claro no se lea como blanco digital. */
+@utility fibra {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.35;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23f)' opacity='0.28'/%3E%3C/svg%3E");
+  }
+}
+
+/* Grano sobre superficie oscura. `fibra` va en `multiply` y sirve para el
+   papel; sobre la piel de la tapa haría falta lo contrario. */
 @utility grano {
   &::after {
     content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
-    opacity: 0.32;
+    opacity: 0.4;
     mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='r'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23r)' opacity='0.5'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='0.5'/%3E%3C/svg%3E");
   }
 }
 
-/* ------------------------------------------------------------------
-   Aurora: manchas de color que se desplazan muy despacio detrás del
-   contenido. Se anima solo `transform`, que va en la GPU; animar
-   `background-position` o el tamaño provocaría repintados constantes.
-   ------------------------------------------------------------------ */
-@utility mancha {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  will-change: transform;
+/* Canto dorado: la franja fina de oro del borde de las hojas. */
+@utility canto {
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--color-canto) 55%, transparent),
+    var(--color-canto-alto),
+    color-mix(in oklab, var(--color-canto) 70%, transparent)
+  );
 }
 
-@keyframes deriva-a {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(6%, -8%, 0) scale(1.12);
-  }
+/* Dirección de arte: el punto de mira cambia en pantallas angostas, donde
+   el recorte vertical es mucho más agresivo. Lo comparten la foto y la
+   miniatura borrosa del fondo, para que ambas encuadren igual. */
+.arte {
+  object-position: var(--foco-movil, center);
 }
 
-@keyframes deriva-b {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1.08);
-  }
-  50% {
-    transform: translate3d(-8%, 6%, 0) scale(0.94);
-  }
+.arte-marco {
+  background-size: cover;
+  background-position: var(--foco-movil, center);
+  background-repeat: no-repeat;
 }
 
-@keyframes deriva-c {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(0.95);
+@media (width >= 640px) {
+  .arte {
+    object-position: var(--foco, center);
   }
-  50% {
-    transform: translate3d(4%, 7%, 0) scale(1.15);
+
+  .arte-marco {
+    background-position: var(--foco, center);
   }
 }
 
-.deriva-a {
-  animation: deriva-a 18s var(--ease-suave) infinite;
-}
-.deriva-b {
-  animation: deriva-b 22s var(--ease-suave) infinite;
-}
-.deriva-c {
-  animation: deriva-c 26s var(--ease-suave) infinite;
-}
-
-/* Brillo que recorre el borde de la píldora del próximo servicio. */
-@keyframes latido {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(0.82);
-  }
-}
-
-.latido {
-  animation: latido 2.4s ease-in-out infinite;
-}
-
-@keyframes flotar {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-.flotar {
-  animation: flotar 6s ease-in-out infinite;
-}
-
-@keyframes bajar {
-  0% {
-    transform: translateY(-4px);
-    opacity: 0;
-  }
-  35% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(8px);
-    opacity: 0;
-  }
-}
-
-.bajar {
-  animation: bajar 2s ease-in-out infinite;
-}
-
-/* ------------------------------------------------------------------
-   Revelado al entrar en pantalla
-   Los elementos nacen visibles y solo se ocultan si hay JS, para que sin
-   JavaScript el contenido siga estando ahí para el usuario y para Google.
-   ------------------------------------------------------------------ */
-.js .revelar {
+/* La foto se funde sobre su miniatura borrosa en cuanto llega. Nace opaca
+   por si no hay JavaScript: en ese caso se ve directamente, sin fundido. */
+.js .arte {
   opacity: 0;
-  transform: translateY(18px);
-  transition:
-    opacity 650ms var(--ease-suave),
-    transform 650ms var(--ease-suave);
+  transition: opacity 420ms var(--ease-suave);
 }
 
-.js .revelar.visible {
+.js .arte.cargada {
   opacity: 1;
-  transform: none;
 }
 
-/* Variante para los titulares: además de aparecer, se destensan un poco. */
-.js .revelar-titular {
-  opacity: 0;
-  transform: translateY(24px) scale(0.985);
+/* Foto metida entre las páginas: girada, con sombra corta. */
+@utility foto-guardada {
+  box-shadow:
+    0 1px 2px rgb(20 32 47 / 0.16),
+    0 18px 36px -20px rgb(20 32 47 / 0.45);
+}
+
+/* Al pasar el puntero, la foto se endereza y se levanta un poco: el gesto
+   de tomarla de la mesa para verla de cerca. El giro viene por `--giro`
+   desde el marcado, para que cada una caiga distinto. */
+@utility foto-mano {
+  transform: rotate(var(--giro, 0deg));
   transition:
-    opacity 800ms var(--ease-suave),
-    transform 800ms var(--ease-suave);
+    transform 520ms var(--ease-suave),
+    filter 520ms var(--ease-suave);
+
+  &:hover,
+  &:focus-within {
+    transform: rotate(0deg) scale(1.025);
+    filter: drop-shadow(0 24px 40px rgb(20 32 47 / 0.3));
+  }
 }
 
-.js .revelar-titular.visible {
-  opacity: 1;
-  transform: none;
+/* Renglón del pasaje: al pasar por encima se tiñe como si alguien deslizara
+   el resaltador sobre esa línea. */
+@utility renglon {
+  transition: background-color 320ms var(--ease-suave);
+
+  &:hover {
+    background-color: color-mix(
+      in oklab,
+      var(--color-marca-oro) 26%,
+      transparent
+    );
+  }
+}
+
+/* Nota al margen: escrita a mano, ligeramente torcida. */
+@utility nota-margen {
+  font-family: var(--font-nota);
+  font-size: 1.125rem;
+  line-height: 1.25;
+  color: var(--color-lapiz);
+  transform: rotate(-2.5deg);
+}
+
+/* Número de versículo en volada, como en una Biblia. */
+@utility versiculo {
+  font-family: var(--font-escritura);
+  font-size: 0.7em;
+  font-weight: 600;
+  vertical-align: super;
+  line-height: 0;
+  color: var(--color-canto-tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+@utility versiculo-claro {
+  color: var(--color-canto-alto);
 }
 
 /* ------------------------------------------------------------------
-   Movimiento reducido: se apaga todo lo decorativo, pero nada de
-   contenido queda oculto.
+   Índice de pulgar
+
+   El gesto de la navegación es el de recorrer con el pulgar el canto de
+   una Biblia: al acercarse, las pestañas se abanican; la de la sección en
+   la que vas sale del todo, y el listón se desliza hasta ella.
    ------------------------------------------------------------------ */
+@utility abanico {
+  /* Cada pestaña se separa un poco más que la anterior, como las hojas al
+     riflearlas. `--n` lo pone el marcado. */
+  transform: translateX(calc(0.75rem - var(--n, 0) * 0.06rem));
+  transition:
+    transform 420ms var(--ease-suave),
+    background-color 300ms var(--ease-suave),
+    color 300ms var(--ease-suave);
+}
+
+/* Al entrar al índice, el abanico se abre entero. */
+.indice:hover .abanico,
+.indice:focus-within .abanico {
+  transform: translateX(calc(0.15rem + var(--n, 0) * 0.12rem));
+}
+
+/* La pestaña de la sección en pantalla sale por completo, esté o no el
+   puntero encima. */
+.indice .abanico[aria-current='true'],
+.indice:hover .abanico[aria-current='true'],
+.indice:focus-within .abanico[aria-current='true'] {
+  transform: translateX(-0.35rem);
+}
+
+/* Listón de marcapáginas: cuelga del canto con la punta en pico. */
+@utility liston {
+  background-image: linear-gradient(
+    180deg,
+    var(--color-liston-alto),
+    var(--color-liston)
+  );
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+
+/* El marcapáginas baja de forma continua con el scroll de toda la página,
+   como el listón de una Biblia que se va quedando atrás conforme avanzas.
+   La punta en pico se mantiene de tamaño fijo con `calc`, para que no se
+   encoja cuando el listón apenas ha bajado. */
+.liston-lectura {
+  height: 0;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    50% calc(100% - 0.75rem),
+    0 100%
+  );
+}
+
+/* Baja según lo leído. La variable la pone el script del layout. */
+.js .liston-lectura {
+  height: calc(var(--leido, 0) * 100dvh);
+}
+
+/* ------------------------------------------------------------------
+   La tapa se abre con el scroll
+
+   El visitante llega y ve la Biblia cerrada. Al empezar a bajar, la tapa
+   gira sobre su lomo izquierdo y descubre la portada: la abre él.
+
+   Se mueve con dos variables que pone el script del layout, no con
+   `animation-timeline`. Las animaciones ligadas al scroll por CSS solo
+   están en un 84% de navegadores —Firefox no las tiene, y en iPhone solo
+   desde iOS 26—, y este sitio se ve sobre todo desde el teléfono: uno de
+   cada seis visitantes se quedaría sin la idea que sostiene el diseño.
+   ------------------------------------------------------------------ */
+.tapa-libro {
+  /* Nace oculta y solo se muestra si hay JavaScript: sin él, la tapa no
+     podría abrirse nunca y taparía la página entera. */
+  display: none;
+}
+
+.js .tapa-libro {
+  display: block;
+}
+
+/* Con un ancla en la URL no hay tapa: quien llega así va a una sección
+   concreta, y el recorrido extra del hero solo le estorbaría. */
+.sin-tapa .tapa-libro {
+  display: none;
+}
+
+/* El hero mide más de una pantalla a propósito: ese recorrido de más es el
+   que abre la tapa, con el contenido fijado mientras tanto, así que no hay
+   nada que el visitante se esté saltando. Sin JavaScript no hay tapa, y esa
+   altura extra sobraría. */
+.js #inicio {
+  min-height: calc(100dvh + 62dvh);
+}
+
+.sin-tapa #inicio {
+  min-height: 100dvh;
+}
+
+.tapa-hoja {
+  transform-origin: left center;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  transform: rotateY(calc(var(--tapa, 0) * -118deg));
+  /* Se desvanece en el último tercio del giro, ya de canto. */
+  opacity: clamp(0, calc((0.82 - var(--tapa, 0)) / 0.18), 1);
+}
+
+.tapa-sombra {
+  will-change: opacity;
+  opacity: calc(0.55 * (1 - var(--tapa, 0)));
+}
+
+/* Cuando el sistema pide menos movimiento, la tapa sigue ahí y sigue
+   abriéndose con el scroll, pero se disuelve en lugar de voltearse. Esa
+   preferencia sirve para evitar movimiento grande, no para quitar
+   contenido. */
+@media (prefers-reduced-motion: reduce) {
+  .tapa-hoja {
+    transform: none;
+    opacity: calc(1 - var(--tapa, 0));
+  }
+
+  .tapa-sombra {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Paso de página
+
+   La fotografía se queda quieta y la sección siguiente sube y se le pone
+   encima, con el canto del papel iluminado y su sombra por delante: una
+   hoja que cae sobre la anterior.
+
+   El primer intento fue inclinar la sección entera 3 grados al entrar. No
+   se veía, y por una razón de bulto: las secciones miden dos mil y pico
+   píxeles y la ventana muestra ochocientos. Girar un elemento altísimo del
+   que solo asoma una franja es imperceptible; había que mover el borde,
+   que es lo que el ojo sí sigue.
+
+   Es `position: sticky` y apilado por `z-index`. Sin JavaScript, sin
+   escuchas de scroll y sin animación: la sensación la produce el propio
+   desplazamiento, así que va perfecta en cualquier navegador y en
+   cualquier teléfono, por viejo que sea.
+   ------------------------------------------------------------------ */
+.hoja-fija {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+}
+
+/* La sección que llega pasa por encima. Necesita fondo opaco propio, o se
+   vería la fotografía a través.
+
+   Las esquinas superiores redondeadas y la sombra son lo que hace que se
+   lea como una hoja montándose sobre otra. */
+.hoja-encima {
+  position: relative;
+  z-index: 1;
+  border-start-start-radius: 1.75rem;
+  border-start-end-radius: 1.75rem;
+  box-shadow:
+    0 -2px 0 rgb(251 250 247 / 0.5),
+    0 -18px 40px -8px rgb(11 24 42 / 0.55);
+}
+
+.hoja-encima.hoja-oscura {
+  box-shadow:
+    0 -2px 0 color-mix(in oklab, var(--color-canto) 65%, transparent),
+    0 -18px 40px -8px rgb(11 24 42 / 0.6);
+}
+
+/* ------------------------------------------------------------------
+   Resaltador
+
+   Este es el gesto de la página: la tinta se dibuja de izquierda a
+   derecha, como cuando alguien pasa el marcador sobre una frase. Se anima
+   `background-size`, que no fuerza reflujo.
+   ------------------------------------------------------------------ */
+@utility resaltado {
+  display: inline;
+  /* Bordes difuminados arriba y abajo: un fieltro deja el trazo más denso
+     en el centro y desvanecido en los cantos. Con un color plano, la banda
+     se lee como un rectángulo pegado al texto. */
+  background-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--tinta-marca, var(--color-marca-oro)) 18%,
+    var(--tinta-marca, var(--color-marca-oro)) 82%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  /* La altura va en `em`, no en porcentaje: así el trazo guarda la misma
+     proporción con la letra en un titular de 5rem y en un párrafo de 1rem.
+     Y va bajo, cruzando el pie de las letras, para que el contraste del
+     texto nunca dependa de que el trazo esté dibujado. */
+  background-position: 0 100%;
+  background-size: 0% 0.42em;
+  transition: background-size 900ms var(--ease-suave);
+  padding-inline: 0.1em;
+}
+
+.visible .resaltado,
+.resaltado.visible {
+  background-size: 100% 0.42em;
+}
+
+/* Subrayado a mano: trazo SVG que se dibuja solo. */
+.trazo path {
+  stroke-dasharray: var(--largo, 400);
+  stroke-dashoffset: var(--largo, 400);
+  transition: stroke-dashoffset 1100ms var(--ease-suave);
+}
+
+.visible .trazo path,
+.trazo.visible path {
+  stroke-dashoffset: 0;
+}
+
+/* ------------------------------------------------------------------
+   Pestañas de índice
+   ------------------------------------------------------------------ */
+@utility pestana {
+  writing-mode: vertical-rl;
+  min-width: 2.75rem;
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  border-radius: 0.5rem 0 0 0.5rem;
+  transition:
+    transform 320ms var(--ease-suave),
+    background-color 320ms var(--ease-suave),
+    color 320ms var(--ease-suave);
+}
+
+
+/* ------------------------------------------------------------------
+   Movimiento
+
+   Un solo momento de autor: el resaltador y el subrayado. Las fotos se
+   descubren, y las notas manuscritas aparecen después, como escritas
+   encima. El texto no entra con animación: nace visible, que es el estado
+   correcto por defecto.
+   ------------------------------------------------------------------ */
+
+/* La foto se descubre de abajo hacia arriba, como al levantar la hoja que
+   la tapaba. Con clip-path, no con opacidad: es un descubrimiento, no una
+   aparición. */
+/* El desvelado por recorte se retiró: obligaba al hueco a esperar a que la
+   imagen llegara y solo entonces desplegarse, lo que se sentía lento y a
+   tirones. Ahora la miniatura borrosa ocupa el sitio desde el principio y
+   la foto se funde encima. */
+.js .desvelar {
+  opacity: 0;
+  transition: opacity 500ms var(--ease-suave);
+}
+
+.js .desvelar.visible {
+  opacity: 1;
+}
+
+/* Las notas manuscritas entran después: están escritas encima, más tarde. */
+.js .anotar {
+  opacity: 0;
+  transition: opacity 600ms var(--ease-suave) 350ms;
+}
+
+.js .anotar.visible {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  .js .revelar,
-  .js .revelar-titular {
+  .js .desvelar,
+  .js .desvelar.visible {
     opacity: 1;
-    transform: none;
     transition: none;
   }
 
-  .deriva-a,
-  .deriva-b,
-  .deriva-c,
-  .latido,
-  .flotar,
-  .bajar {
-    animation: none !important;
+  .js .arte,
+  .js .arte.cargada {
+    opacity: 1;
+    transition: none;
+  }
+
+  .js .anotar {
+    opacity: 1;
+    transition: none;
+  }
+
+  .resaltado {
+    background-size: 100% 0.42em;
+    transition: none;
+  }
+
+  .trazo path {
+    stroke-dashoffset: 0;
+    transition: none;
   }
 
   *,

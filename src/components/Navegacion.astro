@@ -1,98 +1,104 @@
 ---
+/**
+ * Navegación.
+ *
+ * En escritorio es el canto de una Biblia con índice de pulgar. El gesto es
+ * el de recorrer ese canto con el dedo: al acercar el puntero las pestañas se
+ * abanican, la de la sección en la que vas sale del todo, y el listón rojo se
+ * desliza hasta ella. El listón es el marcapáginas: siempre está donde vas
+ * leyendo.
+ *
+ * En móvil no hay borde libre para eso, así que lo sustituye una barra
+ * superior que aparece al dejar atrás la portada.
+ */
 import { sitio } from '../data/sitio';
+import Logotipo from './Logotipo.astro';
 import Icono from './Icono.astro';
 ---
 
-<header
-  id="barra"
-  class="fixed inset-x-0 top-0 z-50 -translate-y-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] data-[fija]:translate-y-0"
+<!-- Índice de pulgar (escritorio) -->
+<nav
+  id="indice"
+  aria-label="Secciones"
+  class="indice fixed top-1/2 right-0 z-40 hidden -translate-y-1/2 opacity-0 transition-opacity duration-500 data-[activa]:opacity-100 lg:block"
 >
-  <div
-    class="border-b border-white/10 bg-navy-950/80 shadow-[0_8px_32px_-16px_rgb(11_31_61/0.8)] backdrop-blur-xl"
-  >
-    <nav
-      class="contenedor flex h-16 items-center justify-between"
-      aria-label="Navegación principal"
-    >
-      <a
-        href="#inicio"
-        class="flex min-h-11 items-center rounded-sm pr-2"
-        aria-label={`${sitio.nombre} — ir al inicio`}
-      >
-        <img
-          src="/logo/ibba-blanco-400.png"
-          alt=""
-          width="400"
-          height="180"
-          class="h-6 w-auto"
-        />
-      </a>
-
-      <ul class="hidden items-center gap-1 md:flex">
-        {
-          sitio.navegacion.map((item) => (
-            <li>
-              <a
-                href={item.ancla}
-                class="flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-white/80 transition-colors duration-200 hover:bg-white/10 hover:text-white"
-              >
-                {item.texto}
-              </a>
-            </li>
-          ))
-        }
-        <li class="ml-2">
-          <a
-            href={sitio.direccion.mapa}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="flex min-h-11 items-center gap-2 rounded-full bg-oro-500 px-4 text-sm font-semibold text-navy-950 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.04] hover:bg-oro-400"
-          >
-            <Icono nombre="mapa" class="size-4" />
-            Cómo llegar
-          </a>
-        </li>
-      </ul>
-
-      <button
-        type="button"
-        id="menu-boton"
-        class="flex size-11 items-center justify-center rounded-md text-white md:hidden"
-        aria-expanded="false"
-        aria-controls="menu-movil"
-        aria-label="Abrir menú"
-      >
-        <Icono nombre="menu" class="size-6" />
-      </button>
-    </nav>
-  </div>
-
-  <div
-    id="menu-movil"
-    hidden
-    class="border-b border-white/10 bg-navy-950/95 shadow-xl backdrop-blur-xl md:hidden"
-  >
-    <ul class="contenedor flex flex-col gap-1 py-4">
+  <ul class="relative flex flex-col items-end gap-1.5">
       {
-        sitio.navegacion.map((item) => (
+        sitio.navegacion.map((item, i) => (
           <li>
             <a
               href={item.ancla}
-              data-cierra-menu
-              class="flex min-h-12 items-center rounded-md px-3 text-base font-medium text-white/90 hover:bg-white/10"
+              data-pestana={item.ancla.slice(1)}
+              style={`--n: ${i}`}
+              class="pestana abanico flex items-center justify-center bg-tapa/90 py-5 pr-2 pl-2.5 text-hoja/70 hover:bg-tapa hover:text-hoja aria-[current=true]:bg-canto aria-[current=true]:text-tapa"
             >
               {item.texto}
             </a>
           </li>
         ))
       }
-      <li class="pt-2">
+  </ul>
+</nav>
+
+<!-- Marcapáginas: baja de forma continua conforme avanzas por la página, en
+     móvil y en escritorio. Es decorativo; la pestaña dorada del índice es la
+     que comunica la posición de forma accesible. -->
+<div
+  aria-hidden="true"
+  class="liston liston-lectura pointer-events-none fixed top-0 right-2 z-40 w-2 shadow-[0_2px_10px_rgb(20_32_47/0.45)] lg:right-14 lg:w-2.5"
+>
+</div>
+
+<!-- Barra superior (móvil y tablet) -->
+<header
+  id="barra"
+  class="fixed inset-x-0 top-0 z-50 -translate-y-full transition-transform duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] data-[fija]:translate-y-0 lg:hidden"
+>
+  <div class="border-b border-hoja/10 bg-tapa/95 backdrop-blur-md">
+    <div class="contenedor flex h-16 items-center justify-between">
+      <a
+        href="#inicio"
+        class="-ml-1 flex min-h-11 min-w-11 items-center px-1"
+        aria-label={`${sitio.nombre} — ir al inicio`}
+      >
+        <Logotipo titulo="" class="h-7 w-auto text-hoja" />
+      </a>
+
+      <button
+        type="button"
+        id="menu-boton"
+        class="-mr-2 flex size-11 items-center justify-center text-hoja"
+        aria-expanded="false"
+        aria-controls="menu-movil"
+        aria-label="Abrir menú"
+      >
+        <Icono nombre="menu" class="size-6" />
+      </button>
+    </div>
+  </div>
+
+  <div id="menu-movil" hidden class="bg-tapa/98 backdrop-blur-md">
+    <ul class="contenedor flex flex-col py-3">
+      {
+        sitio.navegacion.map((item) => (
+          <li class="border-b border-hoja/10 last:border-0">
+            <a
+              href={item.ancla}
+              data-cierra-menu
+              class="flex min-h-13 items-center font-escritura text-lg text-hoja/90"
+            >
+              {item.texto}
+            </a>
+          </li>
+        ))
+      }
+      <li class="pt-4 pb-2">
         <a
           href={sitio.direccion.mapa}
           target="_blank"
           rel="noopener noreferrer"
           data-cierra-menu
-          class="flex min-h-12 items-center justify-center gap-2 rounded-full bg-oro-500 px-4 font-semibold text-navy-950"
+          class="flex min-h-13 items-center justify-center gap-2 rounded-sm bg-canto px-4 font-semibold text-tapa"
         >
           <Icono nombre="mapa" class="size-5" />
           Cómo llegar
@@ -104,55 +110,90 @@ import Icono from './Icono.astro';
 
 <script>
   const barra = document.getElementById('barra')!;
+  const indice = document.getElementById('indice')!;
   const boton = document.getElementById('menu-boton')!;
   const menu = document.getElementById('menu-movil')!;
   const centinela = document.getElementById('centinela-hero');
 
-  // La barra aparece solo cuando el hero ya salió de pantalla: en la primera
-  // vista el logotipo del hero ya cumple esa función y una barra encima
-  // competiría con él.
+  const cerrarMenu = () => {
+    menu.hidden = true;
+    boton.setAttribute('aria-expanded', 'false');
+    boton.setAttribute('aria-label', 'Abrir menú');
+  };
+
+  // Ni la barra ni el índice aparecen sobre la portada: ahí el logotipo del
+  // hero ya cumple esa función y competirían con la fotografía.
   if (centinela) {
     new IntersectionObserver(
       ([entrada]) => {
         if (entrada.isIntersecting) {
           delete barra.dataset.fija;
+          delete indice.dataset.activa;
           cerrarMenu();
         } else {
           barra.dataset.fija = '';
+          indice.dataset.activa = '';
         }
       },
       { threshold: 0 }
     ).observe(centinela);
   } else {
     barra.dataset.fija = '';
-  }
-
-  function abrirMenu() {
-    menu.hidden = false;
-    boton.setAttribute('aria-expanded', 'true');
-    boton.setAttribute('aria-label', 'Cerrar menú');
-  }
-
-  function cerrarMenu() {
-    menu.hidden = true;
-    boton.setAttribute('aria-expanded', 'false');
-    boton.setAttribute('aria-label', 'Abrir menú');
+    indice.dataset.activa = '';
   }
 
   boton.addEventListener('click', () => {
-    if (menu.hidden) abrirMenu();
-    else cerrarMenu();
+    if (menu.hidden) {
+      menu.hidden = false;
+      boton.setAttribute('aria-expanded', 'true');
+      boton.setAttribute('aria-label', 'Cerrar menú');
+    } else {
+      cerrarMenu();
+    }
   });
 
-  menu.querySelectorAll('[data-cierra-menu]').forEach((enlace) => {
-    enlace.addEventListener('click', cerrarMenu);
-  });
+  menu
+    .querySelectorAll('[data-cierra-menu]')
+    .forEach((enlace) => enlace.addEventListener('click', cerrarMenu));
 
-  // Escape cierra el menú y devuelve el foco al botón que lo abrió.
   document.addEventListener('keydown', (evento) => {
     if (evento.key === 'Escape' && !menu.hidden) {
       cerrarMenu();
       boton.focus();
     }
   });
+
+  // --- Pestaña activa y listón -------------------------------------------
+  const enlaces = [
+    ...document.querySelectorAll<HTMLAnchorElement>('[data-pestana]'),
+  ];
+  const secciones = enlaces
+    .map((a) => document.getElementById(a.dataset.pestana!))
+    .filter((s): s is HTMLElement => Boolean(s));
+
+  if (secciones.length) {
+    // Se guarda qué secciones están en la franja central para poder elegir la
+    // primera en orden de página, y no la última que avisó.
+    const dentro = new Set<string>();
+
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        entradas.forEach((entrada) => {
+          if (entrada.isIntersecting) dentro.add(entrada.target.id);
+          else dentro.delete(entrada.target.id);
+        });
+
+        const activa = enlaces.find((a) => dentro.has(a.dataset.pestana!));
+
+        enlaces.forEach((a) =>
+          a.setAttribute('aria-current', String(a === activa))
+        );
+      },
+      // Franja estrecha en el centro: el cambio ocurre donde el lector tiene
+      // puesta la vista, no al asomar el borde de la sección.
+      { rootMargin: '-45% 0px -45% 0px' }
+    );
+
+    secciones.forEach((s) => observador.observe(s));
+  }
 </script>

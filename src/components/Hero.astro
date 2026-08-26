@@ -1,73 +1,99 @@
 ---
+/**
+ * Primera vista: la fotografía de la congregación a sangre, y el lema puesto
+ * como si fuera un versículo — número en volada, medida estrecha, resaltador
+ * amarillo dibujándose bajo "servimos a todos".
+ *
+ * El logotipo va arriba y pequeño. La foto es quien tiene que hablar primero:
+ * lo que este sitio debe probar es que aquí hay gente de verdad.
+ */
 import { sitio } from '../data/sitio';
+import { portada } from '../data/momentos';
+import Foto from './Foto.astro';
+import Logotipo from './Logotipo.astro';
 import Icono from './Icono.astro';
-import FondoAurora from './FondoAurora.astro';
 ---
 
-<section
-  id="inicio"
-  class="relative flex min-h-dvh flex-col justify-center overflow-hidden bg-navy-950"
->
-  <FondoAurora intensidad="completa" />
+<!-- El hero mide más de una pantalla a propósito: ese recorrido de más es el
+     que abre la tapa. El contenido se queda fijo mientras tanto, así que no
+     hay nada que el visitante se esté saltando. Sin soporte para animación
+     por scroll la tapa no existe y esta altura extra sobra, así que se
+     reduce a una pantalla. -->
+<section id="inicio" class="relative bg-tapa">
+  <div
+    class="sticky top-0 flex h-dvh flex-col justify-end overflow-hidden bg-tapa"
+  >
+  <Foto
+    momento={portada}
+    medidas="100vw"
+    prioridad
+    proporcion="auto"
+    anchoMaximo={1440}
+    class="portada-asienta absolute inset-0 size-full"
+  />
 
-  <div class="contenedor relative py-28 text-center">
-    <img
-      src="/logo/ibba-blanco-1600.png"
-      alt={sitio.nombre}
-      width="1600"
-      height="720"
-      fetchpriority="high"
-      decoding="async"
-      class="flotar mx-auto mb-10 w-56 max-w-[70%] drop-shadow-[0_12px_40px_rgb(11_31_61/0.6)] sm:w-72 lg:w-80"
-    />
+  <!-- Dos velos: uno general para bajar el brillo de la foto, otro desde el
+       pie donde se apoya el texto. Con uno solo, o el texto no se lee o la
+       foto se apaga entera. -->
+  <div aria-hidden="true" class="absolute inset-0 bg-tapa/28"></div>
+  <div
+    aria-hidden="true"
+    class="absolute inset-0 bg-linear-to-t from-tapa via-tapa/80 via-45% to-transparent"
+  >
+  </div>
 
-    <!-- Píldora de ubicación en cristal: da un punto de apoyo visual entre
-         el logotipo y el titular, que si no quedan flotando sueltos. -->
-    <p
-      class="cristal rotulo mx-auto mb-8 inline-flex items-center gap-2 rounded-full px-4 py-2 text-oro-300"
-    >
-      <span class="latido size-1.5 rounded-full bg-oro-400"></span>
-      {sitio.ciudad}
-    </p>
-
-    <h1
-      class="texto-degradado mx-auto max-w-4xl text-balance [font-size:clamp(2.75rem,9.5vw,6rem)]"
-    >
-      Amamos a Dios,<br class="hidden sm:inline" /> servimos a todos
-    </h1>
-
-    <p
-      class="mx-auto mt-8 max-w-xl text-pretty text-lg text-white/75 sm:text-xl"
-    >
-      {sitio.nombre}. Un lugar para tu familia, cualquier día de la semana.
-    </p>
-
-    <div
-      class="mt-12 flex flex-col items-center justify-center gap-3 sm:flex-row"
-    >
-      <!-- CTA primario con halo. El resplandor vive en un pseudo-elemento
-           detrás para poder difuminarlo sin afectar al texto. -->
-      <a
-        href="#horarios"
-        class="group relative flex min-h-13 w-full max-w-xs items-center justify-center rounded-full bg-white px-8 font-semibold text-navy-900 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.03] sm:w-auto"
-      >
-        <span
-          aria-hidden="true"
-          class="absolute inset-0 -z-10 rounded-full bg-white/70 opacity-0 blur-xl transition-opacity duration-300 group-hover:opacity-100"
-        ></span>
-        Ver horarios
-      </a>
-
-      <a
-        href={sitio.direccion.mapa}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="cristal flex min-h-13 w-full max-w-xs items-center justify-center gap-2 rounded-full px-8 font-semibold text-white transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.03] hover:bg-white/12 sm:w-auto"
-      >
-        <Icono nombre="mapa" class="size-5" />
-        Cómo llegar
-      </a>
+  <header class="absolute inset-x-0 top-0">
+    <div class="contenedor flex items-center justify-between py-7 lg:py-9">
+      <Logotipo
+        titulo={sitio.nombre}
+        class="h-11 w-auto text-hoja drop-shadow-[0_2px_12px_rgb(13_36_68/0.8)] sm:h-14 lg:h-16"
+      />
+      <p class="rotulo hidden text-hoja/70 sm:block">{sitio.ciudad}</p>
     </div>
+  </header>
+
+  <div class="portada-texto contenedor relative pt-32 pb-20 sm:pt-36 lg:pb-28">
+    <div class="columna">
+      <h1 class="text-hoja [font-size:clamp(2.75rem,7.5vw,5.5rem)]">
+        <span class="versiculo versiculo-claro">1</span> Amamos a Dios,
+        <span class="relative inline-block">
+          <span
+            class="resaltado"
+            style="--tinta-marca: color-mix(in oklab, var(--color-marca-oro) 70%, transparent)"
+            >servimos a todos</span
+          >
+        </span>
+      </h1>
+
+      <p class="mt-8 max-w-lg text-xl text-hoja/80 [text-wrap:pretty]">
+        Una iglesia en la colonia Buenos Aires. Aquí cabe tu familia
+        completa, cualquier día de la semana.
+      </p>
+
+      <div class="mt-10 flex flex-col gap-3 sm:flex-row">
+        <a
+          href="#horarios"
+          class="inline-flex min-h-13 items-center justify-center rounded-sm bg-hoja px-8 font-semibold text-tapa transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.02]"
+        >
+          Ver horarios
+        </a>
+        <a
+          href={sitio.direccion.mapa}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-13 items-center justify-center gap-2 rounded-sm border border-hoja/35 px-8 font-semibold text-hoja transition-colors duration-300 hover:border-hoja/70 hover:bg-hoja/10"
+        >
+          <Icono nombre="mapa" class="size-5" />
+          Cómo llegar
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Canto dorado: la franja de oro del borde de las hojas, que se repite
+       en cada corte de sección. -->
+  <div aria-hidden="true" class="canto absolute inset-x-0 bottom-0 h-1"></div>
+
   </div>
 
   <div
@@ -76,23 +102,4 @@ import FondoAurora from './FondoAurora.astro';
     class="pointer-events-none absolute top-0 left-0 h-[70%] w-px"
   >
   </div>
-
-  <!-- Transición al color de la siguiente sección: sin esto el corte entre
-       el hero oscuro y el bloque claro se ve como una línea dura. -->
-  <div
-    aria-hidden="true"
-    class="absolute inset-x-0 bottom-0 h-40 bg-linear-to-b from-transparent via-hueso/35 to-hueso"
-  >
-  </div>
-
-  <!-- La flecha se queda al pie, pero en azul y por encima del degradado:
-       justo ahí el fondo ya es prácticamente el color claro de la siguiente
-       sección, y una flecha blanca desaparecería. -->
-  <a
-    href="#horarios"
-    aria-label="Bajar a los horarios"
-    class="absolute inset-x-0 bottom-4 z-10 mx-auto flex size-11 items-center justify-center text-navy-700/70 transition-colors hover:text-navy-900"
-  >
-    <Icono nombre="flecha" class="bajar size-5" />
-  </a>
 </section>

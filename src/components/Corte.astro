@@ -1,0 +1,63 @@
+---
+/**
+ * Corte a sangre: una fotografía que interrumpe la lectura de lado a lado.
+ *
+ * Es la pieza que evita que esto sea una galería. No hay una sección de
+ * fotos; las fotos aparecen entre los textos, como las que alguien deja
+ * metidas entre las páginas de su Biblia.
+ *
+ * La nota manuscrita va sobre la foto, en una tarjeta clara, para que se lea
+ * sin depender de qué tan oscura sea la imagen debajo.
+ */
+import Foto from './Foto.astro';
+import type { Momento } from '../data/momentos';
+
+interface Props {
+  momento: Momento;
+  /** Alto del corte. `alto` para los momentos fuertes del recorrido. */
+  escala?: 'medio' | 'alto';
+  /** Lado donde se ancla la nota manuscrita. */
+  nota?: 'izquierda' | 'derecha';
+}
+
+const { momento, escala = 'medio', nota = 'derecha' } = Astro.props;
+
+const altura =
+  escala === 'alto'
+    ? 'h-[68vh] min-h-[420px] lg:h-[82vh]'
+    : 'h-[46vh] min-h-[300px] lg:h-[58vh]';
+---
+
+<figure class={`relative w-full overflow-hidden bg-tapa ${altura}`}>
+  <Foto
+    momento={momento}
+    medidas="100vw"
+    proporcion="auto"
+    anchoMaximo={1440}
+    class="parallax absolute inset-0 size-full"
+  />
+
+  <!-- Velo desde abajo: asienta la foto contra la sección siguiente y le da
+       a la nota un fondo estable. -->
+  <div
+    aria-hidden="true"
+    class="absolute inset-0 bg-linear-to-t from-tapa/70 via-transparent to-transparent"
+  >
+  </div>
+
+  {
+    momento.nota && (
+      <figcaption
+        class={`absolute bottom-6 lg:bottom-10 ${
+          nota === 'derecha'
+            ? 'right-6 lg:right-12'
+            : 'left-6 lg:left-12'
+        }`}
+      >
+        <span class="nota-margen anotar inline-block rounded-sm bg-hoja/95 px-4 py-2 text-tinta shadow-sm">
+          {momento.nota}
+        </span>
+      </figcaption>
+    )
+  }
+</figure>

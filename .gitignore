@@ -6,3 +6,5 @@ dist/
 .netlify/
 .DS_Store
 capturas/
+fotos/originales/
+fotos/descarga.log

@@ -1,0 +1,115 @@
+---
+/**
+ * Fotografía responsiva. Sirve AVIF y WebP en cuatro anchos, y pinta el color
+ * dominante de fondo mientras carga, de modo que la maqueta nunca salte.
+ *
+ * Las medidas y el color salen de `fotos.json`, generado por
+ * `scripts/procesar-fotos.mjs`.
+ *
+ * El componente además valida en tiempo de compilación que la foto sirva
+ * para el hueco donde se está poniendo. Ya pasó dos veces: una foto de
+ * 960px puesta a sangre se veía pixelada, y una vertical metida en un marco
+ * 4/3 perdía medio encuadre por los lados. Compilar debe fallar antes de que
+ * eso llegue a la página.
+ */
+import fotos from '../data/fotos.json';
+import type { Momento } from '../data/momentos';
+
+interface Props {
+  momento: Momento;
+  /** Valor de `sizes`. Decide qué archivo baja el navegador. */
+  medidas?: string;
+  /** La primera foto de la página no debe ir diferida. */
+  prioridad?: boolean;
+  /** Relación de aspecto del hueco, p. ej. '4/3'. */
+  proporcion?: string;
+  /**
+   * Ancho aproximado, en píxeles CSS, del hueco más grande donde aparece.
+   * Sirve para avisar si la foto no da la resolución necesaria.
+   */
+  anchoMaximo?: number;
+  class?: string;
+}
+
+const {
+  momento,
+  medidas = '100vw',
+  prioridad = false,
+  proporcion,
+  anchoMaximo,
+  class: clase = '',
+} = Astro.props;
+
+const datos = fotos.find((f) => f.id === momento.id);
+
+if (!datos) {
+  throw new Error(
+    `La foto "${momento.id}" no está en fotos.json. Corre "npm run fotos".`
+  );
+}
+
+// Se cuenta con pantallas de densidad 2: para un hueco de 1440px hacen falta
+// unos 2880px reales. Los originales de Facebook topan en 2048, así que el
+// listón se pone en 1.4x y no en 2x.
+if (anchoMaximo && datos.ancho < anchoMaximo * 1.4) {
+  throw new Error(
+    `La foto "${momento.id}" mide ${datos.ancho}px de ancho y se está usando ` +
+      `en un hueco de hasta ${anchoMaximo}px. Se vería pixelada. ` +
+      `Elige otra con al menos ${Math.ceil(anchoMaximo * 1.4)}px.`
+  );
+}
+
+// Meter una foto vertical en un marco apaisado (o al revés) le come el
+// encuadre por los lados. Se avisa cuando la diferencia es grande.
+if (proporcion && proporcion !== 'auto') {
+  const [ancho, alto] = proporcion.split('/').map(Number);
+  if (ancho && alto) {
+    const pedida = ancho / alto;
+    const propia = datos.proporcion;
+    const desvio = Math.max(pedida / propia, propia / pedida);
+    if (desvio > 1.7) {
+      throw new Error(
+        `La foto "${momento.id}" es ${propia.toFixed(2)}:1 y se pide en un ` +
+          `marco ${proporcion} (${pedida.toFixed(2)}:1). Se recortaría más de ` +
+          `la mitad. Usa otra foto o cambia la proporción del hueco.`
+      );
+    }
+  }
+}
+
+const conjunto = (formato: string) =>
+  datos.anchos.map((a) => `/fotos/${datos.id}-${a}.${formato} ${a}w`).join(', ');
+
+const respaldo = `/fotos/${datos.id}-${datos.anchos.at(-1)}.webp`;
+---
+
+<!-- La miniatura borrosa va en el envoltorio y la foto encima: así el hueco
+     nunca está vacío. La foto aparece fundiéndose sobre su propia versión
+     borrosa, que ya tiene la composición, y se lee como que entra en foco.
+
+     Antes el hueco esperaba en blanco a que la imagen llegara y solo
+     entonces se desplegaba. Se sentía lento y a tirones. -->
+<picture
+  class={`arte-marco block ${clase}`}
+  style={{
+    backgroundImage: `url("${datos.marcador}")`,
+    backgroundColor: datos.color,
+    aspectRatio: proporcion ?? `${datos.ancho} / ${datos.alto}`,
+    '--foco': momento.foco ?? 'center',
+    '--foco-movil': momento.focoMovil ?? momento.foco ?? 'center',
+  }}
+>
+  <source type="image/avif" srcset={conjunto('avif')} sizes={medidas} />
+  <source type="image/webp" srcset={conjunto('webp')} sizes={medidas} />
+  <img
+    src={respaldo}
+    alt={momento.alt}
+    width={datos.ancho}
+    height={datos.alto}
+    loading={prioridad ? 'eager' : 'lazy'}
+    fetchpriority={prioridad ? 'high' : 'auto'}
+    decoding="async"
+    data-foto
+    class="arte size-full object-cover"
+  />
+</picture>

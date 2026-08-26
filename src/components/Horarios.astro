@@ -1,7 +1,18 @@
 ---
-import { serviciosPorDia, servicios } from '../data/servicios';
+/**
+ * Horarios, compuestos como el pasaje de una Biblia de estudio: los servicios
+ * numerados como versículos, la hora en la tipografía de escritura, y las
+ * notas del margen escritas a mano.
+ *
+ * Cada día lleva su fotografía metida en la hoja, girada, como la que alguien
+ * dejó entre las páginas. Así las fotos siguen dentro del recorrido y no se
+ * amontonan en una galería.
+ */
+import { serviciosPorDia, formatearHora, servicios } from '../data/servicios';
 import { sitio } from '../data/sitio';
-import TarjetaDia from './TarjetaDia.astro';
+import { porDia } from '../data/momentos';
+import Foto from './Foto.astro';
+import Subrayado from './Subrayado.astro';
 
 const grupos = serviciosPorDia();
 
@@ -12,111 +23,152 @@ const datosServicios = servicios.map((s) => ({
   minuto: s.minuto,
 }));
 
-// Rejilla bento de 3 columnas:
-//   fila 1 — Miércoles · tarjeta de familia · Sábado
-//   fila 2 — Domingo a todo lo ancho, con sus dos servicios en paralelo
-//
-// La tarjeta de familia va pegada al miércoles porque habla justamente de
-// ese horario, y el domingo ocupa la fila completa porque es el día
-// principal: la rejilla comunica la jerarquía sin necesidad de escribirla.
-const miercoles = grupos.find((g) => g.dia === 3);
-const sabado = grupos.find((g) => g.dia === 6);
-const domingo = grupos.find((g) => g.dia === 0);
+/** Nota manuscrita al margen de cada día. Aporta, no repite. */
+const NOTAS: Record<number, string> = {
+  3: 'los papás oran, los niños tienen lo suyo — a la misma hora',
+  6: 'traen a sus amigos',
+  0: 'el día grande',
+};
+
+/** Inclinación de la foto de cada día, para que no se vean alineadas. */
+const GIRO: Record<number, string> = {
+  3: '-2.2deg',
+  6: '1.8deg',
+  0: '-1.4deg',
+};
 ---
 
 <section
   id="horarios"
-  class="relative scroll-mt-20 overflow-hidden bg-hueso py-24 lg:py-32"
+  class="fibra hoja-encima scroll-mt-20 bg-hoja py-24 lg:py-32"
 >
-  <!-- Halo de color que sube desde el fondo, muy tenue: liga esta sección
-       clara con las oscuras de arriba y abajo. -->
-  <div
-    aria-hidden="true"
-    class="pointer-events-none absolute inset-x-0 top-0 h-[520px] [background:radial-gradient(60%_100%_at_50%_0%,rgb(46_103_172/0.10),transparent_70%)]"
-  >
-  </div>
-
   <div class="contenedor relative">
-    <div class="mx-auto max-w-2xl text-center">
-      <p class="rotulo revelar text-navy-600">Horarios</p>
-      <h2
-        class="revelar-titular mt-4 text-5xl text-navy-950 sm:text-6xl lg:text-7xl"
-      >
-        Cuándo nos<br class="sm:hidden" /> reunimos
-      </h2>
-      <p class="revelar mt-6 text-pretty text-lg text-tinta-suave">
-        Tres días a la semana, con algo para cada edad.
+    <!-- El encabezado rompe la columna de lectura a propósito: abre el
+         capítulo, no es un párrafo más. -->
+    <h2
+      class="relative inline-block text-tinta [font-size:clamp(3rem,9vw,6rem)]"
+    >
+      Cuándo nos reunimos
+      <Subrayado />
+    </h2>
+
+    <div class="columna">
+      <p class="capitular mt-10 text-lg text-tinta-suave [text-wrap:pretty]">
+        Tres días a la semana. Ninguno pide que vengas arreglado ni que sepas
+        de qué se trata.
       </p>
     </div>
 
-    <!-- Próximo servicio. Nace oculto y solo aparece si el cálculo funciona:
-         un aviso en blanco sería peor que no tenerlo. -->
-    <div
+    <!-- Próximo servicio. Nace oculto: un aviso en blanco sería peor que no
+         tenerlo. -->
+    <p
       id="proximo-servicio"
       hidden
-      class="mx-auto mt-10 flex max-w-2xl items-center justify-center gap-3 rounded-full border border-navy-900/10 bg-white px-6 py-3 text-center shadow-[0_8px_30px_-12px_rgb(16_35_63/0.25)]"
+      class="mt-8 inline-block bg-marca-oro/35 px-3 py-1.5 text-sm text-tinta"
     >
-      <span class="relative flex size-2.5 shrink-0">
-        <span
-          class="latido absolute inline-flex size-full rounded-full bg-navy-500 opacity-75"
-        ></span>
-        <span
-          class="relative inline-flex size-2.5 rounded-full bg-navy-600"
-        ></span>
-      </span>
-      <p class="text-sm text-tinta-suave sm:text-base">
-        Próximo servicio: <strong
-          id="proximo-servicio-texto"
-          class="font-semibold text-navy-950"></strong>
-      </p>
+      <span id="proximo-servicio-texto"></span>
+    </p>
+
+    <!-- Los días -->
+    <div class="mt-20 space-y-20 lg:space-y-28">
+      {
+        grupos.map((grupo) => (
+          <article>
+            {/* Encabezado corrido, como el de una página impresa */}
+            <div class="flex items-baseline gap-6">
+              <h3 class="shrink-0 text-tinta [font-size:clamp(2rem,4.5vw,3.25rem)]">
+                {grupo.nombreDia}
+              </h3>
+              <span aria-hidden="true" class="h-px flex-1 bg-hoja-borde" />
+              <span
+                data-cifras
+                class="shrink-0 font-sans text-xs font-semibold tracking-[0.2em] text-tinta-suave uppercase"
+              >
+                {grupo.servicios.length === 1
+                  ? '1 servicio'
+                  : `${grupo.servicios.length} servicios`}
+              </span>
+            </div>
+
+            <div class="mt-8 grid gap-10 lg:grid-cols-12 lg:gap-14">
+              {/* El pasaje */}
+              <ul class="lg:col-span-8">
+                {grupo.servicios.map((servicio, i) => {
+                  const texto = formatearHora(servicio.hora, servicio.minuto);
+                  const [reloj, sufijo] = texto.split(' ');
+                  return (
+                    <li class="renglon -mx-3 grid grid-cols-[auto_1fr_auto] gap-x-4 border-b border-hoja-borde px-3 py-7 first:border-t sm:gap-x-8">
+                      <span class="versiculo pt-2.5 text-base">{i + 1}</span>
+
+                      <div class="min-w-0">
+                        <h4 class="font-escritura text-2xl leading-tight font-semibold text-tinta sm:text-3xl">
+                          {servicio.nombre}
+                        </h4>
+                        <p class="mt-2.5 font-sans text-xs font-semibold tracking-[0.18em] text-canto-tinta uppercase">
+                          {servicio.publico}
+                        </p>
+                        <p class="mt-2 text-tinta-suave">
+                          {servicio.descripcion}
+                        </p>
+                      </div>
+
+                      {/* Columna de referencia: la hora es el dato que la
+                          gente viene a buscar, así que se compone grande. */}
+                      <p class="shrink-0 text-right leading-none">
+                        <span
+                          data-cifras
+                          class="font-escritura text-3xl font-semibold text-tinta sm:text-4xl"
+                        >
+                          {reloj}
+                        </span>
+                        <span class="mt-1.5 block font-sans text-[0.7rem] font-semibold tracking-[0.16em] text-tinta-suave">
+                          {sufijo}
+                        </span>
+                        <span class="sr-only">{texto}</span>
+                      </p>
+                    </li>
+                  );
+                })}
+
+                {NOTAS[grupo.dia] && (
+                  <li class="pt-7">
+                    <p class="nota-margen anotar max-w-sm origin-left">
+                      {NOTAS[grupo.dia]}
+                    </p>
+                  </li>
+                )}
+              </ul>
+
+              {/* La foto vive en el margen, no ocupa media rejilla: aquí la
+                  protagonista es la información. */}
+              <figure class="lg:col-span-4">
+                <div class="desvelar">
+                  <div
+                    class="foto-mano"
+                    style={`--giro: ${GIRO[grupo.dia]}`}
+                  >
+                      <Foto
+                      momento={porDia[grupo.dia]}
+                      medidas="(min-width: 1024px) 30vw, 100vw"
+                      proporcion="4/3"
+                      anchoMaximo={440}
+                      class="foto-guardada"
+                    />
+                  </div>
+                </div>
+              </figure>
+            </div>
+          </article>
+        ))
+      }
     </div>
 
-    <div class="mt-14 grid gap-5 lg:grid-cols-3">
-      <TarjetaDia grupo={miercoles} />
-
-      <!-- El miércoles es el argumento más fuerte de esta sección: la familia
-           completa cabe en el mismo horario. Va pegada a su tarjeta, no como
-           nota al pie. -->
-      <article
-        class="revelar relative flex flex-col justify-center overflow-hidden rounded-[1.25rem] bg-navy-950 px-8 py-10 sm:px-10"
-      >
-        <div
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-0 [background:radial-gradient(90%_120%_at_15%_10%,rgb(66_135_207/0.5),transparent_60%)]"
-        >
-        </div>
-
-        <div class="relative">
-          <span
-            class="cristal inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold text-oro-300"
-          >
-            Miércoles 6:30 PM
-          </span>
-
-          <p
-            class="mt-5 font-display text-2xl leading-snug text-white sm:text-3xl"
-          >
-            Pueden venir en familia.
-          </p>
-
-          <p class="mt-4 text-pretty text-white/75">
-            A la misma hora los papás están en la reunión de oración y los niños
-            tienen su propio programa, bajo el mismo techo.
-          </p>
-        </div>
-      </article>
-
-      <TarjetaDia grupo={sabado} />
-
-      <!-- El domingo ocupa la fila completa: es el día principal. -->
-      <TarjetaDia grupo={domingo} class="lg:col-span-3" columnas />
-    </div>
   </div>
 </section>
 
 <script is:inline define:vars={{ datosServicios, zona: sitio.zonaHoraria }}>
-  // El cálculo se hace en hora de Nogales, no en la del visitante: alguien
-  // viendo la página desde otro huso vería un horario equivocado.
+  // El cálculo va en hora de Nogales, no en la del visitante: alguien que
+  // abra la página desde otro huso vería un horario equivocado.
   const NOMBRES_DIA = [
     'Domingo',
     'Lunes',
@@ -128,16 +180,16 @@ const domingo = grupos.find((g) => g.dia === 0);
   ];
 
   function ahoraEnIglesia() {
-    const formateador = new Intl.DateTimeFormat('en-US', {
-      timeZone: zona,
-      weekday: 'short',
-      hour: 'numeric',
-      minute: 'numeric',
-      hour12: false,
-    });
-
     const partes = Object.fromEntries(
-      formateador.formatToParts(new Date()).map((p) => [p.type, p.value])
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: zona,
+        weekday: 'short',
+        hour: 'numeric',
+        minute: 'numeric',
+        hour12: false,
+      })
+        .formatToParts(new Date())
+        .map((p) => [p.type, p.value])
     );
 
     const dias = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
@@ -154,26 +206,20 @@ const domingo = grupos.find((g) => g.dia === 0);
     return `${h12}:${String(minuto).padStart(2, '0')} ${sufijo}`;
   }
 
-  function proximoServicio() {
-    const ahora = ahoraEnIglesia();
-    if (ahora.dia === undefined || Number.isNaN(ahora.minutos)) return null;
+  const ahora = ahoraEnIglesia();
+  let mejor = null;
 
-    let mejor = null;
-
+  if (ahora.dia !== undefined && !Number.isNaN(ahora.minutos)) {
     for (const servicio of datosServicios) {
       // Minutos que faltan, avanzando en la semana de forma circular.
       const espera = (servicio.dia - ahora.dia + 7) % 7;
-      const minutosServicio = servicio.hora * 60 + servicio.minuto;
-      let faltan = espera * 1440 + minutosServicio - ahora.minutos;
+      let faltan =
+        espera * 1440 + servicio.hora * 60 + servicio.minuto - ahora.minutos;
       if (faltan < 0) faltan += 7 * 1440;
-
       if (!mejor || faltan < mejor.faltan) mejor = { servicio, faltan };
     }
-
-    return mejor;
   }
 
-  const mejor = proximoServicio();
   const contenedor = document.getElementById('proximo-servicio');
   const texto = document.getElementById('proximo-servicio-texto');
 
@@ -182,20 +228,18 @@ const domingo = grupos.find((g) => g.dia === 0);
     const dia = NOMBRES_DIA[servicio.dia];
     const hora = formatearHora12(servicio.hora, servicio.minuto);
 
-    // Menos de 24 h se dice "hoy"/"mañana": es más útil que el nombre del día.
-    const ahora = ahoraEnIglesia();
+    // Menos de 24 h se dice "hoy" o "mañana": es más útil que el nombre del
+    // día. Y si el nombre del servicio ya empieza con el día, se omite para
+    // no escribir "Miércoles de Oración, el miércoles".
     let cuando = null;
     if (faltan < 1440 - ahora.minutos) cuando = 'hoy';
     else if (faltan < 2880 - ahora.minutos) cuando = 'mañana';
-    else if (!servicio.nombre.toLowerCase().startsWith(dia.toLowerCase())) {
-      // "Miércoles de Oración, el miércoles..." suena redundante: si el
-      // nombre ya empieza con el día, se omite.
+    else if (!servicio.nombre.toLowerCase().startsWith(dia.toLowerCase()))
       cuando = `el ${dia.toLowerCase()}`;
-    }
 
     texto.textContent = cuando
-      ? `${servicio.nombre}, ${cuando} a las ${hora}`
-      : `${servicio.nombre}, a las ${hora}`;
+      ? `Lo próximo es ${servicio.nombre}, ${cuando} a las ${hora}`
+      : `Lo próximo es ${servicio.nombre}, a las ${hora}`;
     contenedor.hidden = false;
   }
 </script>

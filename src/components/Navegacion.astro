@@ -21,6 +21,7 @@ import Icono from './Icono.astro';
   id="indice"
   aria-label="Secciones"
   class="indice fixed top-1/2 right-0 z-40 hidden -translate-y-1/2 opacity-0 transition-opacity duration-500 data-[activa]:opacity-100 lg:block"
+  style="--apagado: calc(1 - var(--cierre, 0))"
 >
   <ul class="relative flex flex-col items-end gap-1.5">
       {

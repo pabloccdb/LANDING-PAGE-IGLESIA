@@ -380,9 +380,12 @@
   );
 }
 
-/* Baja según lo leído. La variable la pone el script del layout. */
+/* Baja según lo leído. La variable la pone el script del layout. Se apaga
+   mientras el libro se cierra: con la contratapa bajando, nada de la
+   interfaz debería seguir asomando. */
 .js .liston-lectura {
   height: calc(var(--leido, 0) * 100dvh);
+  opacity: calc(1 - var(--cierre, 0));
 }
 
 /* ------------------------------------------------------------------
@@ -569,17 +572,14 @@
   display: block;
 }
 
-/* El recorrido durante el cual la tapa se cierra. */
-.contratapa-zona::after {
-  content: '';
-  display: block;
-  height: 70vh;
-}
-
+/* Va fija sobre la ventana, sin ocupar sitio en el documento. Antes la zona
+   reservaba 70vh de recorrido para que la tapa tuviera dónde cerrarse, y eso
+   dejaba un cuadro en blanco después del pie: había que atravesarlo antes de
+   que el libro se cerrara. Ahora se cierra sobre el contenido de verdad,
+   durante la última pantalla, sin añadir nada. */
 .contratapa-fija {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
   perspective: 2000px;
   pointer-events: none;
   z-index: 60;
@@ -725,6 +725,12 @@
 /* ------------------------------------------------------------------
    Pestañas de índice
    ------------------------------------------------------------------ */
+/* Con el libro cerrandose, la navegacion se apaga con el. */
+.indice[data-activa],
+#barra[data-fija] {
+  opacity: calc(1 - var(--cierre, 0));
+}
+
 @utility pestana {
   writing-mode: vertical-rl;
   min-width: 2.75rem;

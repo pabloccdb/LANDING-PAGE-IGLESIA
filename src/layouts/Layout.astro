@@ -168,10 +168,13 @@ const datosEstructurados = {
         const total = raiz.scrollHeight - alto;
         const leido = total > 0 ? Math.min(Math.max(y / total, 0), 1) : 0;
 
-        // La contratapa se cierra en el último tramo del documento.
+        // La contratapa se cierra en el último tramo del documento, que es
+        // el relleno del pie. Así el visitante alcanza a ver el final antes
+        // de que el libro empiece a cerrarse.
+        const tramo = alto * 0.5;
         const cierre =
           total > 0
-            ? Math.min(Math.max((y - (total - alto * 0.7)) / (alto * 0.7), 0), 1)
+            ? Math.min(Math.max((y - (total - tramo)) / tramo, 0), 1)
             : 0;
 
         raiz.style.setProperty('--tapa', tapa.toFixed(4));

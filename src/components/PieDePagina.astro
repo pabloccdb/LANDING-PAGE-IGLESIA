@@ -12,7 +12,10 @@ import Icono from './Icono.astro';
 const anio = new Date().getFullYear();
 ---
 
-<footer class="hoja-encima hoja-oscura bg-tapa pt-16 pb-12">
+<!-- El relleno inferior es el tramo donde se cierra la contratapa. Va
+     en el pie y no como bloque aparte, para que sea del mismo azul y
+     no se lea como un hueco en blanco despues del contenido. -->
+<footer class="hoja-encima hoja-oscura bg-tapa pt-16 pb-[52vh]">
   <div aria-hidden="true" class="canto absolute inset-x-0 top-0 h-1"></div>
 
   <div class="contenedor">

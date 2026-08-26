@@ -676,6 +676,61 @@
 }
 
 /* ------------------------------------------------------------------
+   Movimiento del recorrido
+
+   Estas tres reglas se perdieron al cambiar `animation-timeline` por el
+   motor de JavaScript: las clases seguían en el marcado pero sin una sola
+   regla que las respaldara, así que las fotografías iban clavadas y el
+   recorrido se sentía muerto.
+
+   Solo se animan `transform`, `opacity` y `filter`, que la GPU resuelve sin
+   recalcular maqueta.
+   ------------------------------------------------------------------ */
+
+/* Paralaje: la fotografía se mueve más despacio que la página. La escala
+   de más es para que el desplazamiento no descubra los bordes. */
+.parallax {
+  transform: translate3d(0, var(--dy, 0%), 0) scale(1.16);
+  will-change: transform;
+}
+
+/* La portada se aleja y se apaga al dejarla atrás, en vez de limitarse a
+   subir. `--salida` va de 0 a 1 mientras el hero sale de pantalla. */
+.portada-asienta {
+  transform: scale(calc(1 + var(--salida, 0) * 0.1));
+  filter: brightness(calc(1 - var(--salida, 0) * 0.3));
+  will-change: transform, filter;
+}
+
+/* El texto del hero se levanta y se desvanece antes que la fotografía: se
+   va primero lo que se lee, y queda la imagen. */
+.portada-texto {
+  transform: translate3d(0, calc(var(--salida, 0) * -4rem), 0);
+  opacity: clamp(0, calc(1 - var(--salida, 0) * 1.6), 1);
+  will-change: transform, opacity;
+}
+
+/* Las notas manuscritas van un poco más despacio que su fotografía, como
+   si estuvieran pegadas encima en otro plano. */
+.nota-margen {
+  transform: rotate(-2.5deg) translate3d(0, var(--dy-nota, 0px), 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parallax,
+  .portada-asienta,
+  .portada-texto {
+    transform: none;
+    filter: none;
+    opacity: 1;
+  }
+
+  .nota-margen {
+    transform: rotate(-2.5deg);
+  }
+}
+
+/* ------------------------------------------------------------------
    Resaltador
 
    Este es el gesto de la página: la tinta se dibuja de izquierda a

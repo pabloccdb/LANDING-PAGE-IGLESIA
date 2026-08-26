@@ -177,11 +177,20 @@ const datosEstructurados = {
             ? Math.min(Math.max((y - (total - tramo)) / tramo, 0), 1)
             : 0;
 
+        // Salida del hero: empieza cuando la tapa ya terminó de abrirse y
+        // la portada empieza a irse de verdad.
+        const salida = Math.min(
+          Math.max((y - alto * 0.62) / alto, 0),
+          1
+        );
+
         raiz.style.setProperty('--tapa', tapa.toFixed(4));
+        raiz.style.setProperty('--salida', salida.toFixed(4));
         raiz.style.setProperty('--leido', leido.toFixed(4));
         raiz.style.setProperty('--cierre', cierre.toFixed(4));
 
         acostarPaginas();
+        moverParalaje();
       }
 
       function alDesplazar() {
@@ -195,7 +204,50 @@ const datosEstructurados = {
       window.addEventListener('scroll', alDesplazar, { passive: true });
       window.addEventListener('resize', alDesplazar, { passive: true });
 
-      // --- 2. Las páginas que se acuestan -------------------------------
+      // --- 2. Paralaje ---------------------------------------------------
+      // Cada fotografía se mueve más despacio que la página, y las notas
+      // manuscritas más despacio todavía. Es lo que hace que bajar se sienta
+      // con profundidad en vez de plano.
+      const conParalaje = [
+        ...document.querySelectorAll<HTMLElement>('.parallax'),
+      ];
+      const notas = [...document.querySelectorAll<HTMLElement>('.nota-margen')];
+
+      /** -1 arriba del todo, 0 centrada, 1 abajo del todo. */
+      function posicionEnPantalla(el: HTMLElement, alto: number) {
+        const caja = el.getBoundingClientRect();
+        return (caja.top + caja.height / 2 - alto / 2) / alto;
+      }
+
+      function moverParalaje() {
+        const alto = window.innerHeight;
+
+        conParalaje.forEach((foto) => {
+          const marco = foto.parentElement;
+          if (!marco) return;
+
+          const caja = marco.getBoundingClientRect();
+          // Fuera de pantalla no se toca: escribir estilos en elementos que
+          // nadie ve es trabajo tirado en cada fotograma.
+          if (caja.bottom < -240 || caja.top > alto + 240) return;
+
+          const centro = (caja.top + caja.height / 2 - alto / 2) / alto;
+          foto.style.setProperty('--dy', (centro * -7).toFixed(2) + '%');
+        });
+
+        notas.forEach((nota) => {
+          const caja = nota.getBoundingClientRect();
+          if (caja.bottom < -240 || caja.top > alto + 240) return;
+
+          const centro = posicionEnPantalla(nota, alto);
+          nota.style.setProperty(
+            '--dy-nota',
+            (centro * -26).toFixed(1) + 'px'
+          );
+        });
+      }
+
+      // --- 3. Las páginas que se acuestan -------------------------------
       // Cada sección entra de canto y gira hasta quedar plana sobre la
       // fotografía anterior. `--e` va de 0 (de perfil, invisible) a 1
       // (plana), según lo que le falta al borde superior para llegar arriba.
@@ -214,27 +266,6 @@ const datosEstructurados = {
           const e = Math.min(Math.max(1 - arriba / alto, 0), 1);
           pagina.style.setProperty('--e', e.toFixed(4));
         });
-      }
-
-      // --- 3. Las secciones se marcan al entrar -------------------------
-      const hojas = document.querySelectorAll('.hoja-pasa');
-
-      if ('IntersectionObserver' in window) {
-        const vigia = new IntersectionObserver(
-          (entradas) => {
-            entradas.forEach((entrada) => {
-              if (!entrada.isIntersecting) return;
-              entrada.target.classList.add('asentada');
-              vigia.unobserve(entrada.target);
-            });
-          },
-          // Se dispara cuando la sección ya entró de verdad, no al asomar su
-          // borde: si no, el gesto ocurre fuera de cuadro y nadie lo ve.
-          { rootMargin: '0px 0px -22% 0px' }
-        );
-        hojas.forEach((h) => vigia.observe(h));
-      } else {
-        hojas.forEach((h) => h.classList.add('asentada'));
       }
 
       // --- 4. Un solo momento de autor ----------------------------------
@@ -277,10 +308,12 @@ const datosEstructurados = {
               observador.unobserve(entrada.target);
             });
           },
-          // Margen generoso por arriba para que la imagen empiece a bajar
-          // antes de asomar, y recorte por abajo para que el gesto se vea
-          // dentro de pantalla.
-          { rootMargin: '400px 0px -18% 0px' }
+          // Arriba, margen generoso para que la imagen empiece a bajar antes
+          // de asomar. Abajo, un recorte grande: con 18% el resaltador
+          // empezaba a dibujarse cuando la frase apenas asomaba por el canto
+          // inferior, y para cuando el lector llegaba a ella ya había
+          // terminado. A 38% el gesto ocurre donde se está mirando.
+          { rootMargin: '400px 0px -38% 0px' }
         );
 
         piezas.forEach((el) => observador.observe(el));

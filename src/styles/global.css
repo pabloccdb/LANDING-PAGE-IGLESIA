@@ -507,61 +507,65 @@
   perspective-origin: 30% 45%;
 }
 
-/* La hoja que se va. Gira sobre su lomo izquierdo, igual que la tapa. */
+/* La hoja que se va. Gira sobre su lomo izquierdo, igual que la tapa.
+
+   Es una hoja de papel con dos caras, no una imagen dando vueltas: por
+   delante la fotografía impresa con su margen, por detrás el papel liso.
+   Antes, pasada la vertical se veía la propia foto espejeada y oscurecida,
+   y eso se lee como una imagen flotando, no como una página. */
 .hoja-fija > * {
+  position: relative;
   transform-origin: left center;
-  will-change: transform;
-  /* Hasta 172 grados: la hoja se cierra del todo sobre el lomo, no se queda
-     a medio camino. Y sin `backface-visibility: hidden`, porque pasada la
-     vertical se ve el reverso —oscurecido casi a negro— igual que el dorso
-     sin imprimir de una hoja real. Ocultarlo hacía que desapareciera de
-     golpe a los 90 grados. */
-  transform: rotateY(calc(var(--ang, 0deg) * -1));
-  /* La esquina exterior redondeada es lo que quita el aspecto de bloque:
-     el papel tiene canto, no arista. */
-  border-start-end-radius: calc(var(--p, 0) * 1.6rem);
-  border-end-end-radius: calc(var(--p, 0) * 2.4rem);
   transform-style: preserve-3d;
-  overflow: hidden;
+  will-change: transform;
+  transform: rotateY(calc(var(--ang, 0deg) * -1));
 }
 
-/* Dos capas encima de la hoja que gira:
-   1. La sombra del pliegue, que se acumula hacia el lomo.
-   2. Un brillo que recorre la hoja, como la luz resbalando sobre el papel
-      que se dobla. Sin él la hoja parece cartón pintado. */
-.hoja-fija > *::before {
+/* Cara impresa: la fotografía con su margen de papel alrededor, como una
+   lámina pegada en la hoja. El margen es lo que la convierte en página. */
+.cara-impresa {
+  backface-visibility: hidden;
+  background-color: var(--color-hoja);
+  padding: 0.9rem 0.9rem 2.6rem;
+  border-start-end-radius: calc(var(--p, 0) * 1.4rem);
+  border-end-end-radius: calc(var(--p, 0) * 2rem);
+  box-shadow: inset -1px 0 0 rgb(20 32 47 / 0.08);
+}
+
+@media (width >= 768px) {
+  .cara-impresa {
+    padding: 1.4rem 1.4rem 3.4rem;
+  }
+}
+
+/* Sombra del pliegue y brillo del papel al doblarse, sobre la cara impresa. */
+.cara-impresa::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 3;
   pointer-events: none;
-  /* Oscurecimiento general que crece con el giro: la hoja que se va se
-     apaga al alejarse. La sombra del lomo sola no bastaba, porque al girar
-     queda comprimida en una franja diminuta y no se lee. */
-  background-color: rgb(6 14 28 / calc(var(--p, 0) * 0.88));
+  background-color: rgb(6 14 28 / calc(var(--p, 0) * 0.7));
   background-image:
-    /* Sombra del pliegue, acumulada hacia el lomo. */
     linear-gradient(
       to right,
-      rgb(6 14 28 / 0.92) 0%,
-      rgb(6 14 28 / 0.55) 16%,
-      rgb(6 14 28 / 0.15) 42%,
-      transparent 72%
+      rgb(6 14 28 / 0.88) 0%,
+      rgb(6 14 28 / 0.45) 14%,
+      rgb(6 14 28 / 0.12) 38%,
+      transparent 70%
     ),
-    /* Brillo que recorre la hoja: la luz resbalando sobre el papel que se
-       dobla. Sin él, la hoja parece cartón pintado. */
     linear-gradient(
       to right,
       transparent calc(var(--p, 0) * 78%),
-      rgb(255 252 244 / 0.42) calc(var(--p, 0) * 78% + 7%),
-      rgb(255 252 244 / 0.1) calc(var(--p, 0) * 78% + 15%),
-      transparent calc(var(--p, 0) * 78% + 26%)
+      rgb(255 252 244 / 0.5) calc(var(--p, 0) * 78% + 6%),
+      rgb(255 252 244 / 0.12) calc(var(--p, 0) * 78% + 14%),
+      transparent calc(var(--p, 0) * 78% + 25%)
     );
-  opacity: 1;
+  opacity: calc(var(--p, 0) * 1.15);
 }
 
 /* Canto del papel en el borde exterior: le da grosor a la hoja. */
-.hoja-fija > *::after {
+.cara-impresa::after {
   content: '';
   position: absolute;
   inset-block: 0;
@@ -571,33 +575,31 @@
   pointer-events: none;
   background-image: linear-gradient(
     to bottom,
-    rgb(255 252 244 / 0.5),
-    rgb(255 252 244 / 0.85),
-    rgb(255 252 244 / 0.4)
+    rgb(255 252 244 / 0.55),
+    rgb(255 252 244 / 0.9),
+    rgb(255 252 244 / 0.45)
   );
-  opacity: calc(var(--p, 0) * 1.4);
+  opacity: calc(var(--p, 0) * 1.5);
 }
 
-/* Sombra que la hoja levantada proyecta sobre la página de abajo. */
-.hoja-fija {
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 1;
-    background-image: linear-gradient(
-      to right,
-      rgb(11 24 42 / 0.6),
-      rgb(11 24 42 / 0.12) 45%,
-      transparent 70%
-    );
-    /* Parábola: la sombra que proyecta la hoja levantada es máxima a media
-       vuelta y desaparece al cerrarse. Creciendo en línea recta se quedaba
-       pegada cuando la hoja ya no estaba, porque este elemento vive en el
-       contenedor, que no gira. */
-    opacity: calc(var(--p, 0) * (1 - var(--p, 0)) * 3.4);
-  }
+/* Reverso: papel liso, sin imprimir, con su grano y el filete del margen.
+   Es lo que se ve pasada la vertical. */
+.hoja-dorso {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  transform: rotateY(180deg);
+  background-color: var(--color-hoja);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23d)' opacity='0.14'/%3E%3C/svg%3E");
+  box-shadow: inset -3px 0 8px -4px rgb(20 32 47 / 0.35);
+}
+
+/* El dorso se oscurece conforme se aleja de la luz. */
+.hoja-dorso::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: rgb(20 32 47 / calc(var(--p, 0) * 0.34));
 }
 
 /* La sección siguiente se coloca detrás de la hoja que gira, ocupando el

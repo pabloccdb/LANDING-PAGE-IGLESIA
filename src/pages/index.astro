@@ -8,6 +8,7 @@ import Redes from '../components/Redes.astro';
 import Ubicacion from '../components/Ubicacion.astro';
 import PieDePagina from '../components/PieDePagina.astro';
 import Corte from '../components/Corte.astro';
+import HojaPapel from '../components/HojaPapel.astro';
 import { cortes } from '../data/momentos';
 import { sitio } from '../data/sitio';
 ---
@@ -21,47 +22,27 @@ import { sitio } from '../data/sitio';
     <!-- Las fotos van entre las secciones, no agrupadas: son el pulso del
          recorrido. Y cada una se queda fija mientras la sección siguiente
          sube y se le pone encima: el paso de página. -->
-    <div class="hoja-zona">
-      <div class="hoja-fija">
-        <div class="hoja-papel">
-          <Corte momento={cortes.reunion} escala="medio" nota="derecha" />
-          <div class="hoja-dorso" aria-hidden="true" />
-        </div>
-      </div>
-    </div>
+    <Corte momento={cortes.reunion} escala="medio" nota="derecha" />
+
+    <HojaPapel tono="claro" />
 
     <Horarios />
 
-    <div class="hoja-zona">
-      <div class="hoja-fija">
-        <div class="hoja-papel">
-          <Corte momento={cortes.adoracion} escala="alto" nota="izquierda" />
-          <div class="hoja-dorso" aria-hidden="true" />
-        </div>
-      </div>
-    </div>
+    <Corte momento={cortes.adoracion} escala="alto" nota="izquierda" />
+
+    <HojaPapel tono="oscuro" />
 
     <Nosotros />
 
-    <div class="hoja-zona">
-      <div class="hoja-fija">
-        <div class="hoja-papel">
-          <Corte momento={cortes.generaciones} escala="medio" nota="derecha" />
-          <div class="hoja-dorso" aria-hidden="true" />
-        </div>
-      </div>
-    </div>
+    <Corte momento={cortes.generaciones} escala="medio" nota="derecha" />
+
+    <HojaPapel tono="claro" />
 
     <Redes />
 
-    <div class="hoja-zona">
-      <div class="hoja-fija">
-        <div class="hoja-papel">
-          <Corte momento={cortes.edificio} escala="medio" nota="izquierda" />
-          <div class="hoja-dorso" aria-hidden="true" />
-        </div>
-      </div>
-    </div>
+    <Corte momento={cortes.edificio} escala="medio" nota="izquierda" />
+
+    <HojaPapel tono="claro" />
 
     <Ubicacion />
   </main>

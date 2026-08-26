@@ -1,0 +1,33 @@
+---
+/**
+ * La hoja que se pasa.
+ *
+ * Una página de papel limpia, a pantalla completa, que se queda clavada y
+ * gira sobre su lomo izquierdo para descubrir la sección siguiente. Es el
+ * mismo gesto de la tapa, y por eso la página entera se siente un libro.
+ *
+ * No lleva fotografía ni número: una imagen girando se lee como una imagen
+ * flotando, no como una hoja, y numerar las secciones no le dice nada al
+ * lector. Solo papel, grano y el filete del margen.
+ */
+interface Props {
+  /** Papel claro, o el reverso oscuro cuando la sección siguiente lo es. */
+  tono?: 'claro' | 'oscuro';
+}
+
+const { tono = 'claro' } = Astro.props;
+---
+
+<div class="hoja-zona">
+  <div class="hoja-fija">
+    <div class={`hoja-papel ${tono === 'oscuro' ? 'hoja-papel-oscura' : ''}`}>
+      <!-- Cara de la hoja -->
+      <div class="cara-hoja">
+        <div class="cara-hoja-marco"></div>
+      </div>
+
+      <!-- Reverso: el mismo papel, sin nada impreso. -->
+      <div class="hoja-dorso" aria-hidden="true"></div>
+    </div>
+  </div>
+</div>

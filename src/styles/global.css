@@ -472,106 +472,119 @@
    desplazamiento, así que va perfecta en cualquier navegador y en
    cualquier teléfono, por viejo que sea.
    ------------------------------------------------------------------ */
-/* La zona de giro. Es estática a propósito: en un elemento `sticky` ya
-   clavado, `offsetTop` deja de dar su posición de maquetación y devuelve la
-   posición actual, así que medirlo daba siempre cero de avance. El
-   contenedor no se mueve y sí se puede medir.
+/* ------------------------------------------------------------------
+   La hoja que se pasa
 
-   El separador de abajo es el recorrido durante el cual la hoja se voltea.
-   Va como pseudo-elemento y no como `padding-bottom`: el anclaje de
-   `position: sticky` se limita a la caja de contenido del padre, y el
-   relleno queda fuera de ella. Con relleno, la hoja no tenía sitio donde
-   clavarse y se iba con el scroll a mitad del volteo. */
+   Una página de papel limpia, a pantalla completa, que se clava y gira
+   sobre su lomo izquierdo para descubrir la sección siguiente: el mismo
+   gesto de la tapa, y por eso el sitio entero se siente un libro.
+
+   No lleva fotografía. Una imagen girando se lee como una imagen flotando,
+   no como una hoja; las fotografías se quedan en su banda, dentro del
+   recorrido.
+
+   La zona es estática a propósito: en un elemento `sticky` ya clavado,
+   `offsetTop` deja de dar su posición de maquetación y devuelve la posición
+   actual, así que medirlo daba siempre cero de avance.
+   ------------------------------------------------------------------ */
 .hoja-zona {
   position: relative;
 }
 
+/* El espacio del volteo. Corto a propósito: la hoja se pasa de un gesto, no
+   se queda dando vueltas media pantalla. Va como pseudo-elemento y no como
+   `padding-bottom`, porque el anclaje de `position: sticky` se limita a la
+   caja de contenido del padre y el relleno queda fuera de ella. */
 .hoja-zona::after {
   content: '';
   display: block;
-  height: 78vh;
+  height: 46vh;
 }
 
 .hoja-fija {
   position: sticky;
   top: 0;
   z-index: 2;
-  /* Una vez cerrada la hoja, este contenedor sigue clavado y transparente
-     sobre la sección: sin esto se traga los clics de toda la franja
-     superior. No hay nada que pulsar dentro, así que deja pasar todo. */
-  pointer-events: none;
-  /* La perspectiva corta hacía que la hoja se agrandara enormemente al
-     venir hacia el ojo y acabara tapando toda la pantalla. Larga, conserva
-     el volumen sin deformarse. */
+  height: 100dvh;
   perspective: 2600px;
   perspective-origin: 30% 45%;
+  /* Cerrada la hoja, este contenedor sigue clavado y transparente sobre la
+     sección: sin esto se traga los clics de toda la pantalla. */
+  pointer-events: none;
 }
 
-/* La hoja que se va. Gira sobre su lomo izquierdo, igual que la tapa.
-
-   Es una hoja de papel con dos caras, no una imagen dando vueltas: por
-   delante la fotografía impresa con su margen, por detrás el papel liso.
-   Antes, pasada la vertical se veía la propia foto espejeada y oscurecida,
-   y eso se lee como una imagen flotando, no como una página. */
-.hoja-fija > * {
+.hoja-papel {
   position: relative;
+  height: 100%;
   transform-origin: left center;
   transform-style: preserve-3d;
   will-change: transform;
   transform: rotateY(calc(var(--ang, 0deg) * -1));
 }
 
-/* Cara impresa: la fotografía con su margen de papel alrededor, como una
-   lámina pegada en la hoja. El margen es lo que la convierte en página. */
-.cara-impresa {
+/* Cara de la hoja: papel con grano y el filete del margen. */
+.cara-hoja {
+  position: absolute;
+  inset: 0;
   backface-visibility: hidden;
   background-color: var(--color-hoja);
-  padding: 0.9rem 0.9rem 2.6rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='H'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23H)' opacity='0.16'/%3E%3C/svg%3E");
   border-start-end-radius: calc(var(--p, 0) * 1.4rem);
   border-end-end-radius: calc(var(--p, 0) * 2rem);
-  box-shadow: inset -1px 0 0 rgb(20 32 47 / 0.08);
+}
+
+.hoja-papel-oscura .cara-hoja,
+.hoja-papel-oscura .hoja-dorso {
+  background-color: var(--color-tapa);
+}
+
+.cara-hoja-marco {
+  position: absolute;
+  inset: 1.6rem;
+  border: 1px solid color-mix(in oklab, var(--color-canto) 32%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 @media (width >= 768px) {
-  .cara-impresa {
-    padding: 1.4rem 1.4rem 3.4rem;
+  .cara-hoja-marco {
+    inset: 2.6rem;
   }
 }
 
-/* Sombra del pliegue y brillo del papel al doblarse, sobre la cara impresa. */
-.cara-impresa::before {
+/* Sombra del pliegue y brillo del papel al doblarse. */
+.cara-hoja::before {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 3;
   pointer-events: none;
-  background-color: rgb(6 14 28 / calc(var(--p, 0) * 0.7));
+  /* El papel se sombrea, no se apaga. Con el oscurecimiento alto se leia
+     como carton gris en vez de como una hoja levantandose hacia la luz. */
+  background-color: rgb(6 14 28 / calc(var(--p, 0) * 0.22));
   background-image:
     linear-gradient(
       to right,
-      rgb(6 14 28 / 0.88) 0%,
-      rgb(6 14 28 / 0.45) 14%,
-      rgb(6 14 28 / 0.12) 38%,
-      transparent 70%
+      rgb(6 14 28 / 0.42) 0%,
+      rgb(6 14 28 / 0.16) 18%,
+      transparent 52%
     ),
     linear-gradient(
       to right,
       transparent calc(var(--p, 0) * 78%),
-      rgb(255 252 244 / 0.5) calc(var(--p, 0) * 78% + 6%),
-      rgb(255 252 244 / 0.12) calc(var(--p, 0) * 78% + 14%),
-      transparent calc(var(--p, 0) * 78% + 25%)
+      rgb(255 252 244 / 0.55) calc(var(--p, 0) * 78% + 6%),
+      transparent calc(var(--p, 0) * 78% + 22%)
     );
-  opacity: calc(var(--p, 0) * 1.15);
+  opacity: calc(var(--p, 0) * 1.05);
 }
 
 /* Canto del papel en el borde exterior: le da grosor a la hoja. */
-.cara-impresa::after {
+.cara-hoja::after {
   content: '';
   position: absolute;
   inset-block: 0;
   right: 0;
   width: 3px;
-  z-index: 4;
   pointer-events: none;
   background-image: linear-gradient(
     to bottom,
@@ -582,24 +595,42 @@
   opacity: calc(var(--p, 0) * 1.5);
 }
 
-/* Reverso: papel liso, sin imprimir, con su grano y el filete del margen.
-   Es lo que se ve pasada la vertical. */
+/* Reverso: el mismo papel, sin nada impreso. */
 .hoja-dorso {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
   transform: rotateY(180deg);
   background-color: var(--color-hoja);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23d)' opacity='0.14'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='H'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23H)' opacity='0.16'/%3E%3C/svg%3E");
   box-shadow: inset -3px 0 8px -4px rgb(20 32 47 / 0.35);
 }
 
-/* El dorso se oscurece conforme se aleja de la luz. */
 .hoja-dorso::after {
   content: '';
   position: absolute;
   inset: 0;
-  background-color: rgb(20 32 47 / calc(var(--p, 0) * 0.34));
+  background-color: rgb(20 32 47 / calc(var(--p, 0) * 0.3));
+}
+
+/* Sombra que la hoja levantada proyecta sobre la página de abajo. Se escala
+   con `--proy`, el ancho aparente de la hoja: si no, queda una mancha a todo
+   lo ancho mientras la hoja ya está de canto. */
+.hoja-fija::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  transform-origin: left center;
+  transform: scaleX(var(--proy, 0));
+  background-image: linear-gradient(
+    to right,
+    rgb(11 24 42 / 0.55),
+    rgb(11 24 42 / 0.12) 45%,
+    transparent 70%
+  );
+  opacity: 0.8;
 }
 
 /* La sección siguiente se coloca detrás de la hoja que gira, ocupando el
@@ -607,7 +638,7 @@
 .hoja-encima {
   position: relative;
   z-index: 1;
-  margin-top: -78vh;
+  margin-top: -100dvh;
   border-start-start-radius: 1.75rem;
   border-start-end-radius: 1.75rem;
   /* Solo el canto claro del papel. La sombra difusa que había aquí era
@@ -622,24 +653,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hoja-zona {
-    padding-bottom: 0;
-  }
-
-  .hoja-fija > * {
-    transform: none;
-    border-radius: 0;
-  }
-
-  .hoja-fija > *::before,
-  .hoja-fija > *::after,
-  .hoja-fija::after {
-    opacity: 0;
+  .hoja-zona,
+  .hoja-fija {
+    display: none;
   }
 
   .hoja-encima {
     margin-top: 0;
-    z-index: 3;
   }
 }
 

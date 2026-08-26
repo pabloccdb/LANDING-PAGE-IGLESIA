@@ -200,8 +200,13 @@ const datosEstructurados = {
           // `offsetTop` deja de dar su posición de maquetación en cuanto se
           // clava y devuelve la posición actual, así que el avance salía
           // siempre cero.
-          const inicio = zona.offsetTop;
-          const recorrido = zona.offsetHeight - hoja.offsetHeight;
+          // El giro arranca antes de que la hoja termine de clavarse: si
+          // espera al momento exacto del anclaje, el cambio de página llega
+          // tarde y ya pasaste de largo. Este adelanto la levanta mientras
+          // todavía está subiendo, que es como se pasa una hoja de verdad.
+          const adelanto = window.innerHeight * 0.42;
+          const inicio = zona.offsetTop - adelanto;
+          const recorrido = zona.offsetHeight - hoja.offsetHeight + adelanto;
           if (recorrido <= 0) return;
 
           const p = Math.min(

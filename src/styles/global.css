@@ -480,49 +480,110 @@
    El relleno inferior es el recorrido durante el cual la hoja se voltea. */
 .hoja-zona {
   position: relative;
-  padding-bottom: 62vh;
+  padding-bottom: 78vh;
 }
 
-/* La hoja que se va: se queda fija arriba y gira sobre su lomo izquierdo,
-   igual que la tapa. `--p` (0 a 1) lo pone el motor del layout. */
 .hoja-fija {
   position: sticky;
   top: 0;
   z-index: 2;
-  perspective: 2200px;
+  /* La perspectiva corta hacía que la hoja se agrandara enormemente al
+     venir hacia el ojo y acabara tapando toda la pantalla. Larga, conserva
+     el volumen sin deformarse. */
+  perspective: 2600px;
+  perspective-origin: 30% 45%;
 }
 
+/* La hoja que se va. Gira sobre su lomo izquierdo, igual que la tapa. */
 .hoja-fija > * {
   transform-origin: left center;
   backface-visibility: hidden;
   will-change: transform;
-  transform: rotateY(calc(var(--p, 0) * -104deg));
+  transform: rotateY(calc(var(--p, 0) * -112deg));
+  /* La esquina exterior redondeada es lo que quita el aspecto de bloque:
+     el papel tiene canto, no arista. */
+  border-start-end-radius: calc(var(--p, 0) * 1.6rem);
+  border-end-end-radius: calc(var(--p, 0) * 2.4rem);
+  overflow: hidden;
 }
 
-/* Sombra que barre la hoja mientras se levanta, para que el giro tenga
-   volumen y no parezca un recorte plano. */
-.hoja-fija::after {
+/* Dos capas encima de la hoja que gira:
+   1. La sombra del pliegue, que se acumula hacia el lomo.
+   2. Un brillo que recorre la hoja, como la luz resbalando sobre el papel
+      que se dobla. Sin él la hoja parece cartón pintado. */
+.hoja-fija > *::before {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 3;
   pointer-events: none;
-  z-index: 1;
+  /* Oscurecimiento general que crece con el giro: la hoja que se va se
+     apaga al alejarse. La sombra del lomo sola no bastaba, porque al girar
+     queda comprimida en una franja diminuta y no se lee. */
+  background-color: rgb(6 14 28 / calc(var(--p, 0) * 0.55));
+  background-image:
+    /* Sombra del pliegue, acumulada hacia el lomo. */
+    linear-gradient(
+      to right,
+      rgb(6 14 28 / 0.92) 0%,
+      rgb(6 14 28 / 0.55) 16%,
+      rgb(6 14 28 / 0.15) 42%,
+      transparent 72%
+    ),
+    /* Brillo que recorre la hoja: la luz resbalando sobre el papel que se
+       dobla. Sin él, la hoja parece cartón pintado. */
+    linear-gradient(
+      to right,
+      transparent calc(var(--p, 0) * 78%),
+      rgb(255 252 244 / 0.42) calc(var(--p, 0) * 78% + 7%),
+      rgb(255 252 244 / 0.1) calc(var(--p, 0) * 78% + 15%),
+      transparent calc(var(--p, 0) * 78% + 26%)
+    );
+  opacity: 1;
+}
+
+/* Canto del papel en el borde exterior: le da grosor a la hoja. */
+.hoja-fija > *::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 3px;
+  z-index: 4;
+  pointer-events: none;
   background-image: linear-gradient(
-    to right,
-    rgb(11 24 42 / 0.8),
-    rgb(11 24 42 / 0.18) 55%,
-    transparent
+    to bottom,
+    rgb(255 252 244 / 0.5),
+    rgb(255 252 244 / 0.85),
+    rgb(255 252 244 / 0.4)
   );
-  opacity: calc(var(--p, 0) * 0.95);
+  opacity: calc(var(--p, 0) * 1.4);
+}
+
+/* Sombra que la hoja levantada proyecta sobre la página de abajo. */
+.hoja-fija {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background-image: linear-gradient(
+      to right,
+      rgb(11 24 42 / 0.6),
+      rgb(11 24 42 / 0.12) 45%,
+      transparent 70%
+    );
+    opacity: calc(var(--p, 0) * 0.85);
+  }
 }
 
 /* La sección siguiente se coloca detrás de la hoja que gira, ocupando el
-   recorrido del volteo. Se va descubriendo conforme la hoja se levanta:
-   eso es el cambio de página. */
+   recorrido del volteo. Se va descubriendo conforme la hoja se levanta. */
 .hoja-encima {
   position: relative;
   z-index: 1;
-  margin-top: -62vh;
+  margin-top: -78vh;
   border-start-start-radius: 1.75rem;
   border-start-end-radius: 1.75rem;
   box-shadow:
@@ -536,8 +597,6 @@
     0 -18px 40px -8px rgb(11 24 42 / 0.6);
 }
 
-/* Quien pidió menos movimiento no recibe el giro: la hoja se queda quieta y
-   la sección sube por encima, que ya cuenta la misma historia. */
 @media (prefers-reduced-motion: reduce) {
   .hoja-zona {
     padding-bottom: 0;
@@ -545,8 +604,11 @@
 
   .hoja-fija > * {
     transform: none;
+    border-radius: 0;
   }
 
+  .hoja-fija > *::before,
+  .hoja-fija > *::after,
   .hoja-fija::after {
     opacity: 0;
   }

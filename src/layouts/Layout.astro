@@ -200,13 +200,20 @@ const datosEstructurados = {
           // `offsetTop` deja de dar su posición de maquetación en cuanto se
           // clava y devuelve la posición actual, así que el avance salía
           // siempre cero.
-          // El giro arranca antes de que la hoja termine de clavarse: si
-          // espera al momento exacto del anclaje, el cambio de página llega
-          // tarde y ya pasaste de largo. Este adelanto la levanta mientras
-          // todavía está subiendo, que es como se pasa una hoja de verdad.
-          const adelanto = window.innerHeight * 0.42;
+          const alto = window.innerHeight;
+
+          // El giro arranca un poco antes de que la hoja termine de
+          // clavarse, para que no llegue tarde, pero se completa dentro del
+          // tramo en que sigue clavada. Antes el recorrido del giro era más
+          // largo que ese tramo, así que la última parte del volteo ocurría
+          // con la hoja ya yéndose: la página nunca acababa de cerrarse.
+          const adelanto = alto * 0.18;
+          const anclaje = zona.offsetHeight - hoja.offsetHeight;
           const inicio = zona.offsetTop - adelanto;
-          const recorrido = zona.offsetHeight - hoja.offsetHeight + adelanto;
+
+          // Se cierra en el 68% del anclaje. Lo que sobra es el respiro para
+          // ver la página nueva ya quieta, antes de que el scroll siga.
+          const recorrido = adelanto + anclaje * 0.68;
           if (recorrido <= 0) return;
 
           const p = Math.min(

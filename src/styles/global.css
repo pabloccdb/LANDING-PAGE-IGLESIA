@@ -477,10 +477,19 @@
    posición actual, así que medirlo daba siempre cero de avance. El
    contenedor no se mueve y sí se puede medir.
 
-   El relleno inferior es el recorrido durante el cual la hoja se voltea. */
+   El separador de abajo es el recorrido durante el cual la hoja se voltea.
+   Va como pseudo-elemento y no como `padding-bottom`: el anclaje de
+   `position: sticky` se limita a la caja de contenido del padre, y el
+   relleno queda fuera de ella. Con relleno, la hoja no tenía sitio donde
+   clavarse y se iba con el scroll a mitad del volteo. */
 .hoja-zona {
   position: relative;
-  padding-bottom: 78vh;
+}
+
+.hoja-zona::after {
+  content: '';
+  display: block;
+  height: 78vh;
 }
 
 .hoja-fija {
@@ -497,9 +506,13 @@
 /* La hoja que se va. Gira sobre su lomo izquierdo, igual que la tapa. */
 .hoja-fija > * {
   transform-origin: left center;
-  backface-visibility: hidden;
   will-change: transform;
-  transform: rotateY(calc(var(--p, 0) * -112deg));
+  /* Hasta 172 grados: la hoja se cierra del todo sobre el lomo, no se queda
+     a medio camino. Y sin `backface-visibility: hidden`, porque pasada la
+     vertical se ve el reverso —oscurecido casi a negro— igual que el dorso
+     sin imprimir de una hoja real. Ocultarlo hacía que desapareciera de
+     golpe a los 90 grados. */
+  transform: rotateY(calc(var(--p, 0) * -172deg));
   /* La esquina exterior redondeada es lo que quita el aspecto de bloque:
      el papel tiene canto, no arista. */
   border-start-end-radius: calc(var(--p, 0) * 1.6rem);
@@ -520,7 +533,7 @@
   /* Oscurecimiento general que crece con el giro: la hoja que se va se
      apaga al alejarse. La sombra del lomo sola no bastaba, porque al girar
      queda comprimida en una franja diminuta y no se lee. */
-  background-color: rgb(6 14 28 / calc(var(--p, 0) * 0.55));
+  background-color: rgb(6 14 28 / calc(var(--p, 0) * 0.88));
   background-image:
     /* Sombra del pliegue, acumulada hacia el lomo. */
     linear-gradient(
@@ -574,7 +587,11 @@
       rgb(11 24 42 / 0.12) 45%,
       transparent 70%
     );
-    opacity: calc(var(--p, 0) * 0.85);
+    /* Parábola: la sombra que proyecta la hoja levantada es máxima a media
+       vuelta y desaparece al cerrarse. Creciendo en línea recta se quedaba
+       pegada cuando la hoja ya no estaba, porque este elemento vive en el
+       contenedor, que no gira. */
+    opacity: calc(var(--p, 0) * (1 - var(--p, 0)) * 3.4);
   }
 }
 

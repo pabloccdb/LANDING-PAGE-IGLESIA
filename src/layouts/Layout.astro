@@ -171,7 +171,7 @@ const datosEstructurados = {
         raiz.style.setProperty('--tapa', tapa.toFixed(4));
         raiz.style.setProperty('--leido', leido.toFixed(4));
 
-        girarPaginas();
+        acostarPaginas();
       }
 
       function alDesplazar() {
@@ -185,64 +185,26 @@ const datosEstructurados = {
       window.addEventListener('scroll', alDesplazar, { passive: true });
       window.addEventListener('resize', alDesplazar, { passive: true });
 
-      // --- 2. Las hojas que se voltean ----------------------------------
-      // Cada fotografía intermedia es una página del libro: se queda fija
-      // arriba y gira sobre su lomo izquierdo conforme sigues bajando,
-      // igual que la tapa. `--p` va de 0 a 1 sobre ese recorrido.
-      const zonas = [...document.querySelectorAll<HTMLElement>('.hoja-zona')];
+      // --- 2. Las páginas que se acuestan -------------------------------
+      // Cada sección entra de canto y gira hasta quedar plana sobre la
+      // fotografía anterior. `--e` va de 0 (de perfil, invisible) a 1
+      // (plana), según lo que le falta al borde superior para llegar arriba.
+      const paginas = [
+        ...document.querySelectorAll<HTMLElement>('.hoja-encima'),
+      ];
 
-      function girarPaginas() {
-        zonas.forEach((zona) => {
-          const hoja = zona.firstElementChild as HTMLElement | null;
-          if (!hoja) return;
+      function acostarPaginas() {
+        const alto = window.innerHeight;
 
-          // Se mide la zona, que es estática. En la hoja —que es `sticky`—
-          // `offsetTop` deja de dar su posición de maquetación en cuanto se
-          // clava y devuelve la posición actual, así que el avance salía
-          // siempre cero.
-          const alto = window.innerHeight;
+        paginas.forEach((pagina) => {
+          const arriba = pagina.getBoundingClientRect().top;
 
-          // El giro arranca un poco antes de que la hoja termine de
-          // clavarse, para que no llegue tarde, pero se completa dentro del
-          // tramo en que sigue clavada. Antes el recorrido del giro era más
-          // largo que ese tramo, así que la última parte del volteo ocurría
-          // con la hoja ya yéndose: la página nunca acababa de cerrarse.
-          const adelanto = alto * 0.18;
-          const anclaje = zona.offsetHeight - hoja.offsetHeight;
-          const inicio = zona.offsetTop - adelanto;
-
-          // Se cierra en el 68% del anclaje. Lo que sobra es el respiro para
-          // ver la página nueva ya quieta, antes de que el scroll siga.
-          const recorrido = adelanto + anclaje * 0.68;
-          if (recorrido <= 0) return;
-
-          const p = Math.min(
-            Math.max((window.scrollY - inicio) / recorrido, 0),
-            1
-          );
-
-          // El ángulo no avanza en línea recta. Con avance lineal, la hoja
-          // llega a 86 grados en la primera mitad del recorrido y el resto
-          // del volteo transcurre de canto, sin nada que ver: en pantalla
-          // de teléfono la hoja quedaba en doce píxeles de ancho. Elevando
-          // el avance, los ángulos legibles duran más y el cierre se acelera
-          // al final, como cuando la hoja se vence por su propio peso.
-          const angulo = 172 * Math.pow(p, 1.7);
-
-          // Ancho aparente de la hoja. La sombra que proyecta sobre la
-          // página de abajo tiene que encogerse con ella: si no, se queda
-          // como una mancha a todo lo ancho mientras la hoja ya está de
-          // canto. Pasada la vertical no proyecta nada hacia este lado.
-          const proyeccion = Math.max(0, Math.cos((angulo * Math.PI) / 180));
-
-          hoja.style.setProperty('--p', p.toFixed(4));
-          hoja.style.setProperty('--ang', angulo.toFixed(2) + 'deg');
-          hoja.style.setProperty('--proy', proyeccion.toFixed(4));
+          // Se acuesta durante la última pantalla de su llegada. Antes de eso
+          // ya está de canto; después, plana.
+          const e = Math.min(Math.max(1 - arriba / alto, 0), 1);
+          pagina.style.setProperty('--e', e.toFixed(4));
         });
       }
-
-      // Primera medida, ya con las páginas registradas.
-      medir();
 
       // --- 3. Las secciones se marcan al entrar -------------------------
       const hojas = document.querySelectorAll('.hoja-pasa');

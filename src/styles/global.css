@@ -473,193 +473,80 @@
    cualquier teléfono, por viejo que sea.
    ------------------------------------------------------------------ */
 /* ------------------------------------------------------------------
-   La hoja que se pasa
+   Cambio de página
 
-   Una página de papel limpia, a pantalla completa, que se clava y gira
-   sobre su lomo izquierdo para descubrir la sección siguiente: el mismo
-   gesto de la tapa, y por eso el sitio entero se siente un libro.
+   La sección que llega se acuesta como una hoja: entra de canto —de perfil,
+   invisible— y gira hasta quedar plana sobre la fotografía anterior, que se
+   queda clavada debajo.
 
-   No lleva fotografía. Una imagen girando se lee como una imagen flotando,
-   no como una hoja; las fotografías se quedan en su banda, dentro del
-   recorrido.
+   La versión anterior metía una hoja de papel a pantalla completa entre
+   sección y sección. Funcionaba, pero se veía: había que atravesar una
+   página en blanco a mitad del recorrido. Así no se ve nada de más, porque
+   de canto la hoja no ocupa nada, y el gesto solo se percibe cuando la
+   página ya se está acostando.
 
-   La zona es estática a propósito: en un elemento `sticky` ya clavado,
-   `offsetTop` deja de dar su posición de maquetación y devuelve la posición
-   actual, así que medirlo daba siempre cero de avance.
+   No añade recorrido: se aprovecha la entrada natural de la sección.
    ------------------------------------------------------------------ */
-.hoja-zona {
-  position: relative;
-}
-
-/* El espacio del volteo. Corto a propósito: la hoja se pasa de un gesto, no
-   se queda dando vueltas media pantalla. Va como pseudo-elemento y no como
-   `padding-bottom`, porque el anclaje de `position: sticky` se limita a la
-   caja de contenido del padre y el relleno queda fuera de ella. */
-.hoja-zona::after {
-  content: '';
-  display: block;
-  height: 46vh;
-}
-
 .hoja-fija {
   position: sticky;
   top: 0;
-  z-index: 2;
-  height: 100dvh;
-  perspective: 2600px;
-  perspective-origin: 30% 45%;
-  /* Cerrada la hoja, este contenedor sigue clavado y transparente sobre la
-     sección: sin esto se traga los clics de toda la pantalla. */
+  z-index: 0;
+  /* Clavada debajo de la sección, se tragaría los clics de esa franja. */
   pointer-events: none;
 }
 
-.hoja-papel {
-  position: relative;
-  height: 100%;
-  transform-origin: left center;
-  transform-style: preserve-3d;
-  will-change: transform;
-  transform: rotateY(calc(var(--ang, 0deg) * -1));
-}
-
-/* Cara de la hoja: papel con grano y el filete del margen. */
-.cara-hoja {
-  position: absolute;
-  inset: 0;
-  backface-visibility: hidden;
-  background-color: var(--color-hoja);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='H'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23H)' opacity='0.16'/%3E%3C/svg%3E");
-  border-start-end-radius: calc(var(--p, 0) * 1.4rem);
-  border-end-end-radius: calc(var(--p, 0) * 2rem);
-}
-
-.hoja-papel-oscura .cara-hoja,
-.hoja-papel-oscura .hoja-dorso {
-  background-color: var(--color-tapa);
-}
-
-.cara-hoja-marco {
-  position: absolute;
-  inset: 1.6rem;
-  border: 1px solid color-mix(in oklab, var(--color-canto) 32%, transparent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-@media (width >= 768px) {
-  .cara-hoja-marco {
-    inset: 2.6rem;
-  }
-}
-
-/* Sombra del pliegue y brillo del papel al doblarse. */
-.cara-hoja::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  /* El papel se sombrea, no se apaga. Con el oscurecimiento alto se leia
-     como carton gris en vez de como una hoja levantandose hacia la luz. */
-  background-color: rgb(6 14 28 / calc(var(--p, 0) * 0.22));
-  background-image:
-    linear-gradient(
-      to right,
-      rgb(6 14 28 / 0.42) 0%,
-      rgb(6 14 28 / 0.16) 18%,
-      transparent 52%
-    ),
-    linear-gradient(
-      to right,
-      transparent calc(var(--p, 0) * 78%),
-      rgb(255 252 244 / 0.55) calc(var(--p, 0) * 78% + 6%),
-      transparent calc(var(--p, 0) * 78% + 22%)
-    );
-  opacity: calc(var(--p, 0) * 1.05);
-}
-
-/* Canto del papel en el borde exterior: le da grosor a la hoja. */
-.cara-hoja::after {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  right: 0;
-  width: 3px;
-  pointer-events: none;
-  background-image: linear-gradient(
-    to bottom,
-    rgb(255 252 244 / 0.55),
-    rgb(255 252 244 / 0.9),
-    rgb(255 252 244 / 0.45)
-  );
-  opacity: calc(var(--p, 0) * 1.5);
-}
-
-/* Reverso: el mismo papel, sin nada impreso. */
-.hoja-dorso {
-  position: absolute;
-  inset: 0;
-  backface-visibility: hidden;
-  transform: rotateY(180deg);
-  background-color: var(--color-hoja);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='H'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23H)' opacity='0.16'/%3E%3C/svg%3E");
-  box-shadow: inset -3px 0 8px -4px rgb(20 32 47 / 0.35);
-}
-
-.hoja-dorso::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-color: rgb(20 32 47 / calc(var(--p, 0) * 0.3));
-}
-
-/* Sombra que la hoja levantada proyecta sobre la página de abajo. Se escala
-   con `--proy`, el ancho aparente de la hoja: si no, queda una mancha a todo
-   lo ancho mientras la hoja ya está de canto. */
-.hoja-fija::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  transform-origin: left center;
-  transform: scaleX(var(--proy, 0));
-  background-image: linear-gradient(
-    to right,
-    rgb(11 24 42 / 0.55),
-    rgb(11 24 42 / 0.12) 45%,
-    transparent 70%
-  );
-  opacity: 0.8;
-}
-
-/* La sección siguiente se coloca detrás de la hoja que gira, ocupando el
-   recorrido del volteo. Se va descubriendo conforme la hoja se levanta. */
 .hoja-encima {
   position: relative;
   z-index: 1;
-  margin-top: -100dvh;
-  border-start-start-radius: 1.75rem;
-  border-start-end-radius: 1.75rem;
-  /* Solo el canto claro del papel. La sombra difusa que había aquí era
-     permanente —no estaba ligada al volteo— y se quedaba como una franja
-     gris encima de cada sección mucho después de que la hoja se cerrara.
-     La sombra del volteo la pone la hoja que gira, y se apaga con ella. */
-  box-shadow: 0 -2px 0 rgb(251 250 247 / 0.5);
+  /* La bisagra va en el borde superior y el giro es sobre el eje
+     horizontal: la hoja cae hacia adelante. Con el eje vertical, el texto
+     se deformaba en diagonal y quedaba ilegible mientras entraba. */
+  transform-origin: top center;
+  will-change: transform;
+  /* `--e` va de 0 (echada hacia atrás) a 1 (plana). Lo pone el motor. */
+  /* Perspectiva larga y ángulo corto. Con perspectiva corta, el borde
+     inferior de una sección de dos mil píxeles se acerca tanto al ojo que
+     la caja de pintado se dispara —medido: 1935px en una ventana de 1440—
+     y el navegador compone una capa mucho mayor de lo necesario. */
+  transform: perspective(5200px) rotateX(calc((1 - var(--e, 1)) * 16deg));
+  box-shadow:
+    0 -2px 0 rgb(251 250 247 / 0.5),
+    0 -20px 44px -12px rgb(11 24 42 / calc((1 - var(--e, 1)) * 0.85));
 }
 
 .hoja-encima.hoja-oscura {
-  box-shadow: 0 -2px 0 color-mix(in oklab, var(--color-canto) 65%, transparent);
+  box-shadow:
+    0 -2px 0 color-mix(in oklab, var(--color-canto) 65%, transparent),
+    0 -20px 44px -12px rgb(11 24 42 / calc((1 - var(--e, 1)) * 0.9));
+}
+
+/* Canto del papel iluminado a lo largo del borde que entra: es lo que la
+   lee como hoja y no como un panel deslizando. Se apaga al quedar plana. */
+.hoja-encima::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 9rem;
+  pointer-events: none;
+  z-index: 2;
+  background-image: linear-gradient(
+    to bottom,
+    rgb(255 252 244 / 0.55),
+    rgb(255 252 244 / 0.14) 30%,
+    transparent 70%
+  );
+  opacity: calc((1 - var(--e, 1)) * 0.95);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hoja-zona,
-  .hoja-fija {
-    display: none;
+  .hoja-encima {
+    transform: none;
+    box-shadow: 0 -2px 0 rgb(251 250 247 / 0.5);
   }
 
-  .hoja-encima {
-    margin-top: 0;
+  .hoja-encima::before {
+    opacity: 0;
   }
 }
 

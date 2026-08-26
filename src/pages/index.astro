@@ -8,7 +8,6 @@ import Redes from '../components/Redes.astro';
 import Ubicacion from '../components/Ubicacion.astro';
 import PieDePagina from '../components/PieDePagina.astro';
 import Corte from '../components/Corte.astro';
-import HojaPapel from '../components/HojaPapel.astro';
 import { cortes } from '../data/momentos';
 import { sitio } from '../data/sitio';
 ---
@@ -22,27 +21,27 @@ import { sitio } from '../data/sitio';
     <!-- Las fotos van entre las secciones, no agrupadas: son el pulso del
          recorrido. Y cada una se queda fija mientras la sección siguiente
          sube y se le pone encima: el paso de página. -->
-    <Corte momento={cortes.reunion} escala="medio" nota="derecha" />
-
-    <HojaPapel tono="claro" />
+    <div class="hoja-fija">
+      <Corte momento={cortes.reunion} escala="medio" nota="derecha" />
+    </div>
 
     <Horarios />
 
-    <Corte momento={cortes.adoracion} escala="alto" nota="izquierda" />
-
-    <HojaPapel tono="oscuro" />
+    <div class="hoja-fija">
+      <Corte momento={cortes.adoracion} escala="alto" nota="izquierda" />
+    </div>
 
     <Nosotros />
 
-    <Corte momento={cortes.generaciones} escala="medio" nota="derecha" />
-
-    <HojaPapel tono="claro" />
+    <div class="hoja-fija">
+      <Corte momento={cortes.generaciones} escala="medio" nota="derecha" />
+    </div>
 
     <Redes />
 
-    <Corte momento={cortes.edificio} escala="medio" nota="izquierda" />
-
-    <HojaPapel tono="claro" />
+    <div class="hoja-fija">
+      <Corte momento={cortes.edificio} escala="medio" nota="izquierda" />
+    </div>
 
     <Ubicacion />
   </main>

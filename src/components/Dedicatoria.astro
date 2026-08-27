@@ -1,0 +1,193 @@
+---
+/**
+ * La hoja de guarda.
+ *
+ * Toda Biblia trae al principio una hoja con "Esta Biblia pertenece a ___".
+ * Aquí el visitante escribe su nombre y la página lo escribe a mano, trazo a
+ * trazo, sobre el papel. A partir de ahí el libro le habla por su nombre.
+ *
+ * Es el gesto que convierte al visitante en parte del libro en vez de dejarlo
+ * mirándolo desde fuera. El miedo real de quien nunca ha ido a una iglesia es
+ * entrar solo y sentirse ajeno; esto responde a eso antes de que cruce la
+ * puerta.
+ *
+ * El nombre se guarda en el navegador del visitante y no sale de su
+ * dispositivo. Se dice en la propia página, porque pedir un nombre sin
+ * explicar a dónde va es motivo suficiente para no darlo.
+ *
+ * Sin JavaScript la sección no aparece: un campo que no hace nada es peor que
+ * no tenerlo.
+ */
+import { sitio } from '../data/sitio';
+---
+
+<section
+  id="dedicatoria"
+  class="hoja-encima guarda-seccion fibra scroll-mt-20 bg-hoja py-24 lg:py-32"
+>
+  <div class="contenedor">
+    <div class="guarda">
+      <div class="guarda-marco"></div>
+
+      <div class="guarda-centro">
+        <p class="rotulo text-canto-tinta">Este libro es de</p>
+
+        <!-- Antes de escribir -->
+        <form id="guarda-form" class="guarda-form">
+          <label class="sr-only" for="guarda-nombre">Tu nombre</label>
+          <input
+            id="guarda-nombre"
+            name="nombre"
+            type="text"
+            autocomplete="given-name"
+            maxlength="28"
+            placeholder="escribe tu nombre"
+            class="guarda-campo"
+          />
+          <button type="submit" class="guarda-boton">Escribirlo</button>
+        </form>
+
+        <!-- Después de escribir: el nombre, en tinta -->
+        <p id="guarda-firma" class="guarda-firma" hidden>
+          <span id="guarda-texto"></span>
+        </p>
+
+        <p id="guarda-saludo" class="guarda-saludo" hidden></p>
+
+        <p class="guarda-aviso">
+          Se queda en tu teléfono. No se envía a ningún lado.
+          <button type="button" id="guarda-borrar" class="guarda-borrar" hidden>
+            Borrarlo
+          </button>
+        </p>
+      </div>
+
+      <p class="guarda-lugar">{sitio.ciudad}</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  const CLAVE = 'ibba:nombre';
+
+  const seccion = document.getElementById('dedicatoria');
+  const form = document.getElementById('guarda-form') as HTMLFormElement | null;
+  const campo = document.getElementById('guarda-nombre') as HTMLInputElement | null;
+  const firma = document.getElementById('guarda-firma') as HTMLElement | null;
+  const texto = document.getElementById('guarda-texto') as HTMLElement | null;
+  const saludo = document.getElementById('guarda-saludo') as HTMLElement | null;
+  const borrar = document.getElementById('guarda-borrar') as HTMLButtonElement | null;
+
+  if (seccion && form && campo && firma && texto && saludo && borrar) {
+    // Los cinco elementos ya se comprobaron arriba; TypeScript no arrastra
+    // esa comprobación dentro de `escribir`, que se llama más tarde desde
+    // otro cierre. Alias no nulos para no repetir el aviso en cada línea.
+    const firmaEl = firma;
+    const textoEl = texto;
+    const saludoEl = saludo;
+    const formEl = form;
+    const borrarEl = borrar;
+    // La sección solo existe con JavaScript. Se marca aquí y el CSS la
+    // muestra: sin JS, un campo que no hace nada sería peor que nada.
+    seccion.dataset.viva = '';
+
+    /** Guardar puede fallar en modo privado; no debe romper nada. */
+    const leer = () => {
+      try {
+        return localStorage.getItem(CLAVE);
+      } catch {
+        return null;
+      }
+    };
+
+    const guardar = (v: string) => {
+      try {
+        localStorage.setItem(CLAVE, v);
+      } catch {
+        /* sin memoria, el nombre dura lo que la visita */
+      }
+    };
+
+    const olvidar = () => {
+      try {
+        localStorage.removeItem(CLAVE);
+      } catch {
+        /* nada que hacer */
+      }
+    };
+
+    /** Primera palabra, con la inicial en mayúscula. */
+    function limpiar(bruto: string) {
+      const nombre = bruto.trim().replace(/\s+/g, ' ').slice(0, 28);
+      if (!nombre) return '';
+      return nombre.charAt(0).toUpperCase() + nombre.slice(1);
+    }
+
+    /**
+     * Escribe el nombre. `alVuelo` cuando lo acaba de teclear: la tinta se
+     * dibuja. Al volver de visita ya aparece escrito, sin repetir el gesto.
+     */
+    function escribir(nombre: string, alVuelo: boolean) {
+      textoEl.textContent = nombre;
+      firmaEl.hidden = false;
+      formEl.hidden = true;
+      borrarEl.hidden = false;
+
+      // El ancho del trazo depende del largo del nombre: uno corto se
+      // escribe rápido y uno largo tarda un poco más, como a mano.
+      const duracion = Math.min(0.55 + nombre.length * 0.075, 2.4);
+      firmaEl.style.setProperty('--duracion', duracion.toFixed(2) + 's');
+
+      if (alVuelo) {
+        // Un fotograma con la tinta en cero antes de soltarla, para que la
+        // transición tenga de dónde partir.
+        firmaEl.style.setProperty('--tinta', '0%');
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            firmaEl.style.setProperty('--tinta', '100%')
+          )
+        );
+      } else {
+        firmaEl.style.transition = 'none';
+        firmaEl.style.setProperty('--tinta', '100%');
+      }
+
+      saludoEl.textContent = `Te esperamos, ${nombre}.`;
+      saludoEl.hidden = false;
+
+      // El resto de la página pasa a hablarle por su nombre.
+      document.documentElement.dataset.nombre = nombre;
+      window.dispatchEvent(
+        new CustomEvent('ibba:nombre', { detail: { nombre } })
+      );
+    }
+
+    formEl.addEventListener('submit', (evento) => {
+      evento.preventDefault();
+      const nombre = limpiar(campo.value);
+      if (!nombre) {
+        campo.focus();
+        return;
+      }
+      guardar(nombre);
+      escribir(nombre, true);
+    });
+
+    borrarEl.addEventListener('click', () => {
+      olvidar();
+      firmaEl.hidden = true;
+      saludoEl.hidden = true;
+      borrarEl.hidden = true;
+      formEl.hidden = false;
+      campo.value = '';
+      delete document.documentElement.dataset.nombre;
+      window.dispatchEvent(
+        new CustomEvent('ibba:nombre', { detail: { nombre: '' } })
+      );
+      campo.focus();
+    });
+
+    const guardado = leer();
+    if (guardado) escribir(guardado, false);
+  }
+</script>

@@ -8,3 +8,6 @@ dist/
 capturas/
 fotos/originales/
 fotos/descarga.log
+
+.vercel
+.impeccable/hook.cache.json

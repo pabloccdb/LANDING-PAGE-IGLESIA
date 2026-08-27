@@ -129,6 +129,8 @@ const datosEstructurados = {
     <slot />
 
     <script>
+      import Lenis from 'lenis';
+
       /**
        * Motor de movimiento del sitio.
        *
@@ -142,6 +144,46 @@ const datosEstructurados = {
        * CSS hace el resto.
        */
       const raiz = document.documentElement;
+
+      const prefiereMenosMovimientoScroll = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+
+      // Lenis interpola el salto nativo del scroll (una muesca de rueda
+      // avanza de golpe) en varios fotogramas, para que el paralaje y el
+      // paso de página se sientan continuos y no escalonados. A quien pidió
+      // menos movimiento no se le interpola nada: eso sería lo contrario de
+      // lo que pidió.
+      //
+      // `syncTouch` va activado a propósito, aunque Lenis lo trae apagado
+      // por defecto: con él apagado, en el dedo no pasa nada —el scroll
+      // sigue siendo el nativo del sistema, sin deslizamiento ni curva
+      // propia— y casi todo el mundo entra desde el teléfono.
+      const lenis = prefiereMenosMovimientoScroll
+        ? null
+        : new Lenis({
+            duration: 1.3,
+            // Salida exponencial, medida en subscrr.app: frena largo y
+            // parejo, no a saltos cortos. Es la misma familia de curva que
+            // --ease-expo, adaptada a la firma (t) que pide Lenis.
+            easing: (t: number) => 1 - Math.pow(2, -10 * t),
+            syncTouch: true,
+          });
+
+      if (lenis) {
+        function cicloLenis(tiempo: number) {
+          lenis!.raf(tiempo);
+          requestAnimationFrame(cicloLenis);
+        }
+        requestAnimationFrame(cicloLenis);
+        lenis.on('scroll', alDesplazar);
+
+        // Otros componentes (el botón de volver arriba) lo necesitan para
+        // animar su propio scroll con la misma curva. Sin Lenis, ese botón
+        // cae al `scroll-behavior: smooth` nativo, que ya respeta el ajuste
+        // de movimiento reducido.
+        (window as any).__lenis = lenis;
+      }
 
       // El navegador puede volver a colocar la página después de que corra
       // el script de la cabecera (restauración diferida, saltos de ancla).
@@ -171,11 +213,17 @@ const datosEstructurados = {
         // La contratapa se cierra en el último tramo del documento, que es
         // el relleno del pie. Así el visitante alcanza a ver el final antes
         // de que el libro empiece a cerrarse.
+        //
+        // No se mide contra `scrollY`/`scrollHeight`: en el teléfono la
+        // barra de direcciones aparece y desaparece mientras se hace
+        // scroll, y `innerHeight` cambia con ella en cada fotograma. Con
+        // eso, el punto exacto donde `y` debía alcanzar `total` se movía a
+        // mitad de camino, y el cierre a veces se quedaba corto. En cambio
+        // la distancia del final real del documento al fondo de la ventana,
+        // medida de nuevo en cada fotograma, no depende de esa barra.
         const tramo = alto * 0.5;
-        const cierre =
-          total > 0
-            ? Math.min(Math.max((y - (total - tramo)) / tramo, 0), 1)
-            : 0;
+        const distancia = raiz.getBoundingClientRect().bottom - alto;
+        const cierre = Math.min(Math.max(1 - distancia / tramo, 0), 1);
 
         // Salida del hero: empieza cuando la tapa ya terminó de abrirse y
         // la portada empieza a irse de verdad.
@@ -188,6 +236,13 @@ const datosEstructurados = {
         raiz.style.setProperty('--salida', salida.toFixed(4));
         raiz.style.setProperty('--leido', leido.toFixed(4));
         raiz.style.setProperty('--cierre', cierre.toFixed(4));
+
+        // El desenfoque de velocidad: cuanto más rápido se mueve el scroll
+        // interpolado, más se desenfocan las fotografías fijas, y se
+        // aclaran en cuanto se frena. Es lo que hace que Lenis se note como
+        // una cualidad de la página y no solo como un scroll sin saltos.
+        const velocidad = lenis ? Math.min(Math.abs(lenis.velocity), 5) : 0;
+        raiz.style.setProperty('--velocidad', velocidad.toFixed(2));
 
         acostarPaginas();
         moverParalaje();
@@ -317,6 +372,32 @@ const datosEstructurados = {
         );
 
         piezas.forEach((el) => observador.observe(el));
+      }
+
+      // --- 7. Anclajes del índice, enrutados por Lenis ------------------
+      // Sin esto, un clic en una pestaña salta de golpe mientras Lenis
+      // sigue creyendo que va a mitad de una interpolación anterior: el
+      // ancla y el scroll suave se pisan. `scroll-margin-top` (la clase
+      // `scroll-mt-*` de cada sección) ya resuelve el aire bajo la barra
+      // fija, así que solo hay que restárselo aquí también.
+      if (lenis) {
+        document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach(
+          (enlace) => {
+            enlace.addEventListener('click', (evento) => {
+              const id = enlace.getAttribute('href')?.slice(1);
+              if (!id) return;
+              const destino = document.getElementById(id);
+              if (!destino) return;
+
+              evento.preventDefault();
+              const margen = parseFloat(
+                getComputedStyle(destino).scrollMarginTop || '0'
+              );
+              lenis!.scrollTo(destino, { offset: margen });
+              history.pushState(null, '', `#${id}`);
+            });
+          }
+        );
       }
     </script>
   </body>

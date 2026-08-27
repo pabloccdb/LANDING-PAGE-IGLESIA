@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "bounce-easing",
+        "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+        "createdAt": "2026-08-26T19:27:30.629Z",
+        "reason": "user confirmed: pidió explícitamente copiar el micro-rebote de subscrr.app (documentado en PLAN-FLUIDEZ.md, aprobado por el usuario), usado solo en gestos directos (hover de fotos, pestañas de índice), no en scroll"
+      }
+    ]
+  }
+}

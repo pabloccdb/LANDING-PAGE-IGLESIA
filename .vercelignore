@@ -1,0 +1,25 @@
+node_modules
+dist
+.astro
+.git
+.claude
+.impeccable
+
+# Capturas de la auditoría automática, no son parte del sitio
+capturas
+
+# Fuentes de las fotos antes de procesarse: el sitio sirve las ya
+# procesadas desde public/fotos, que sí viaja con el deploy
+fotos
+logo-fuente
+
+# Documentos internos de planeación y diseño, no público
+DESIGN.md
+PLANEACION.md
+PRODUCT.md
+REDISENO.md
+PLAN-FLUIDEZ.md
+AMAMOS A DIOS SERVIMOS A TODOS.png
+
+# Config de un hosting que no se está usando
+netlify.toml

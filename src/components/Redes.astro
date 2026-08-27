@@ -76,8 +76,8 @@ const pila = [
     <!-- Fotos sueltas sobre la mesa. Al pasar el puntero se enderezan. -->
     <div class="mt-14 grid gap-8 sm:grid-cols-3 lg:gap-10">
       {
-        pila.map((hoja) => (
-          <figure class={`desvelar ${hoja.clase}`}>
+        pila.map((hoja, i) => (
+          <figure class={`desvelar ${hoja.clase}`} style={`--n: ${i}`}>
             <div class="foto-mano" style={`--giro: ${hoja.giro}`}>
               <Foto
                 momento={hoja.momento}
@@ -100,8 +100,8 @@ const pila = [
     <!-- Las tres cuentas, a todo lo ancho -->
     <ul class="mt-16 border-t border-hoja-borde">
       {
-        fichas.map((ficha) => (
-          <li>
+        fichas.map((ficha, i) => (
+          <li class="desvelar" style={`--n: ${i}`}>
             <a
               href={ficha.publicacion?.url ?? ficha.url}
               target="_blank"

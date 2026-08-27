@@ -41,6 +41,18 @@ import Icono from './Icono.astro';
   </ul>
 </nav>
 
+<!-- Volver arriba: aparece en cuanto se deja la portada, como el botón
+     flotante de subscrr.app. Anima el scroll con la misma curva de Lenis. -->
+<button
+  type="button"
+  id="volver-arriba"
+  aria-label="Volver al inicio"
+  data-visible="false"
+  class="volver-arriba fixed right-4 bottom-4 z-40 flex size-11 items-center justify-center rounded-full bg-tapa text-hoja shadow-[0_6px_20px_rgb(13_36_68/0.35)] lg:right-6 lg:bottom-6"
+>
+  <Icono nombre="flecha" class="size-5 -rotate-180" />
+</button>
+
 <!-- Marcapáginas: baja de forma continua conforme avanzas por la página, en
      móvil y en escritorio. Es decorativo; la pestaña dorada del índice es la
      que comunica la posición de forma accesible. -->
@@ -86,7 +98,7 @@ import Icono from './Icono.astro';
             <a
               href={item.ancla}
               data-cierra-menu
-              class="flex min-h-13 items-center font-escritura text-lg text-hoja/90"
+              class="enlace-subraya flex min-h-13 items-center font-escritura text-lg text-hoja/90"
             >
               {item.texto}
             </a>
@@ -115,6 +127,7 @@ import Icono from './Icono.astro';
   const boton = document.getElementById('menu-boton')!;
   const menu = document.getElementById('menu-movil')!;
   const centinela = document.getElementById('centinela-hero');
+  const volverArriba = document.getElementById('volver-arriba')!;
 
   const cerrarMenu = () => {
     menu.hidden = true;
@@ -130,10 +143,12 @@ import Icono from './Icono.astro';
         if (entrada.isIntersecting) {
           delete barra.dataset.fija;
           delete indice.dataset.activa;
+          volverArriba.dataset.visible = 'false';
           cerrarMenu();
         } else {
           barra.dataset.fija = '';
           indice.dataset.activa = '';
+          volverArriba.dataset.visible = 'true';
         }
       },
       { threshold: 0 }
@@ -141,7 +156,17 @@ import Icono from './Icono.astro';
   } else {
     barra.dataset.fija = '';
     indice.dataset.activa = '';
+    volverArriba.dataset.visible = 'true';
   }
+
+  volverArriba.addEventListener('click', () => {
+    const lenis = (window as any).__lenis;
+    if (lenis) {
+      lenis.scrollTo(0, { duration: 1.3 });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
 
   boton.addEventListener('click', () => {
     if (menu.hidden) {
